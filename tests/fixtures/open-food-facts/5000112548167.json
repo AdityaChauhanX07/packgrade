@@ -1,0 +1,27 @@
+{
+  "code": "5000112548167",
+  "errors": [],
+  "product": {
+    "brands": "Coca-Cola",
+    "code": "5000112548167",
+    "packagings": [
+      {
+        "food_contact": 1,
+        "material": {
+          "id": "en:pet-1-polyethylene-terephthalate",
+          "lc_name": "PET 1 - Polyethylene terephthalate"
+        }
+      }
+    ],
+    "packagings_complete": 0,
+    "product_name": "Coca-Cola Light",
+    "quantity": "0,5 l"
+  },
+  "result": {
+    "id": "product_found",
+    "lc_name": "Product found",
+    "name": "Product found"
+  },
+  "status": "success",
+  "warnings": []
+}

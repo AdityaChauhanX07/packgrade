@@ -1,0 +1,47 @@
+{
+  "code": "3017620422003",
+  "errors": [],
+  "product": {
+    "brands": "Ferrero, Nutella",
+    "code": "3017620422003",
+    "packagings": [
+      {
+        "food_contact": 1,
+        "material": {
+          "id": "en:plastic",
+          "lc_name": "Plastic"
+        },
+        "number_of_units": 6,
+        "quantity_per_unit": "25 cl",
+        "quantity_per_unit_unit": "cl",
+        "quantity_per_unit_value": 25,
+        "recycling": {
+          "id": "en:recycle",
+          "lc_name": "recycle"
+        },
+        "shape": {
+          "id": "en:bottle",
+          "lc_name": "Bottle"
+        },
+        "weight_measured": 10
+      },
+      {
+        "food_contact": 1,
+        "shape": {
+          "id": "en:jar",
+          "lc_name": "Jar"
+        }
+      }
+    ],
+    "packagings_complete": 1,
+    "product_name": "Nutella",
+    "quantity": "400 g e"
+  },
+  "result": {
+    "id": "product_found",
+    "lc_name": "Product found",
+    "name": "Product found"
+  },
+  "status": "success",
+  "warnings": []
+}

@@ -1,0 +1,39 @@
+{
+  "code": "5449000000996",
+  "errors": [],
+  "product": {
+    "brands": "COCA-COLA SERVICES SA/NV",
+    "code": "5449000000996",
+    "packagings": [
+      {
+        "food_contact": 1,
+        "material": {
+          "id": "en:aluminium",
+          "lc_name": "Aluminium"
+        },
+        "number_of_units": 1,
+        "quantity_per_unit": "33 cl",
+        "quantity_per_unit_unit": "cl",
+        "quantity_per_unit_value": 33,
+        "recycling": {
+          "id": "en:recycle-with-plastics-metal-and-bricks",
+          "lc_name": "recycle with plastics - metal and bricks"
+        },
+        "shape": {
+          "id": "en:drink-can",
+          "lc_name": "Drink can"
+        }
+      }
+    ],
+    "packagings_complete": 1,
+    "product_name": "Coca-Cola Original",
+    "quantity": "330 ml"
+  },
+  "result": {
+    "id": "product_found",
+    "lc_name": "Product found",
+    "name": "Product found"
+  },
+  "status": "success",
+  "warnings": []
+}

@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { gradePack } from "../lib/engine/grade";
 import { createProductLookup, isLookupError } from "../lib/off/client";
 import { parseProduct } from "../lib/off/product";
+import nutella from "./fixtures/open-food-facts/3017620422003.json";
+import cola from "./fixtures/open-food-facts/5449000000996.json";
+import colaLight from "./fixtures/open-food-facts/5000112548167.json";
 
 const barcode = "0123456789012";
 const agent = "PackGrade/0.1 (tests@example.invalid)";
@@ -54,6 +57,21 @@ describe("Open Food Facts packaging", () => {
   it("distinguishes a legacy not-found response from a malformed response", () => {
     expect(parseProduct({ status: 0 }, barcode)).toBeNull();
     expect(parseProduct({ status: "success" }, barcode)).toBeUndefined();
+  });
+
+  it.each([
+    { saved: nutella, grade: "E", share: 26.67, parts: 2, confidence: "low" },
+    { saved: cola, grade: "A", share: 100, parts: 1, confidence: "medium" },
+    { saved: colaLight, grade: "B", share: 90, parts: 1, confidence: "medium" },
+  ])("grades stored Open Food Facts response $saved.code", ({ saved, grade, share, parts, confidence }) => {
+    const pack = parseProduct(saved, saved.code);
+    if (!pack) throw new Error(`No product for ${saved.code}`);
+    const report = gradePack(pack);
+    expect(pack.complete).toBe(Boolean(saved.product.packagings_complete));
+    expect(report.grade).toBe(grade);
+    expect(report.score).toBeCloseTo(share);
+    expect(report.parts).toHaveLength(parts);
+    expect(report.confidence.level).toBe(confidence);
   });
 });
 
