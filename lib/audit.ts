@@ -19,22 +19,62 @@ export type AuditRow = (
   | { code: string; name?: string; status: "no-data" | "not-found" | "unavailable"; message: string }
 ) & { capturedAt?: string };
 
+function* catalogueRows(source: string) {
+  const csv = source.replace(/^\uFEFF/, "");
+  const cell = /(?: *"((?:[^"]|"")*)" *|([^",\t\r\n]*))([,\t]|\r\n?|\n|$)/y;
+  let line = 1;
+
+  do {
+    const offset = cell.lastIndex;
+    const start = line;
+    const cells: string[] = [];
+    for (;;) {
+      const match = cell.exec(csv);
+      if (!match) {
+        yield { line: start };
+        return;
+      }
+      const [, quoted, plain, separator] = match;
+      cells.push((quoted === undefined ? plain : quoted.replaceAll('""', '"')).trim());
+      if (quoted) line += (quoted.match(/\r\n?|\n/g) ?? []).length;
+      if (separator !== "," && separator !== "\t") break;
+    }
+    if (csv.slice(offset, cell.lastIndex).trim()) yield { line: start, cells };
+    line++;
+  } while (cell.lastIndex < csv.length);
+}
+
 export function parseCatalogue(source: string): { entries: AuditInput[]; error?: never } | { error: string; entries?: never } {
   const entries: AuditInput[] = [];
   const seen = new Set<string>();
+  let barcodeColumn = 0;
+  let unitsColumn = 1;
+  let columns = 2;
+  let firstRow = true;
 
-  for (const [index, line] of source.split(/\r?\n/).entries()) {
-    if (!line.trim()) continue;
-    const [barcode, units, ...extra] = line.split(/[,\t]/).map((cell) => cell.trim());
-    if (entries.length === 0 && barcode.toLowerCase() === "barcode" && units?.toLowerCase() === "units_per_year") continue;
+  for (const { line, cells } of catalogueRows(source)) {
+    if (!cells) return { error: `Line ${line} has an invalid quoted field.` };
+    if (firstRow) {
+      firstRow = false;
+      const labels = cells.map((cell) => cell.toLowerCase());
+      const barcode = labels.indexOf("barcode");
+      if (barcode !== -1) {
+        barcodeColumn = barcode;
+        unitsColumn = labels.indexOf("units_per_year");
+        columns = cells.length;
+        if (columns > 1 && unitsColumn === -1) return { error: "Use units_per_year as the yearly units column header." };
+        continue;
+      }
+    }
 
-    const code = parsePackCode(barcode);
-    if (!code || extra.length) return { error: `Line ${index + 1} needs a barcode or demo code and optional yearly units.` };
+    const code = parsePackCode(cells[barcodeColumn] ?? "");
+    if (!code || cells.length > columns) return { error: `Line ${line} needs a barcode or demo code and optional yearly units.` };
     if (seen.has(code)) return { error: `Barcode ${code} appears more than once.` };
 
+    const units = cells[unitsColumn];
     const unitsPerYear = units ? Number(units) : null;
     if (unitsPerYear !== null && (!/^\d+$/.test(units) || !Number.isSafeInteger(unitsPerYear))) {
-      return { error: `Line ${index + 1} needs a whole number of yearly units, zero or more.` };
+      return { error: `Line ${line} needs a whole number of yearly units, zero or more.` };
     }
 
     entries.push({ code, unitsPerYear });

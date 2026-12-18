@@ -37,6 +37,8 @@ Use **Copy redesign link** in a simulator to share the original pack and the mod
 
 Open `/audit` and enter one barcode or demo code per line. Add a comma or tab followed by yearly units to estimate annual non-recyclable packaging. The audit checks up to 20 codes in order, streams results from `POST /api/audit` and exports CSV. Only barcodes are sent to the server. The demo catalogue uses illustrative sales volumes.
 
+Use **Upload CSV** to review a file before running it. Use `barcode` and `units_per_year` as column headers, or upload a previous PackGrade export to reuse its barcodes and volumes. Choose **Save audit** to keep the checked rows and volumes in the current browser. Open them from **Saved audits** to see the original results or run the same catalogue again.
+
 The grading assumptions, weight examples and sources are available at `/methodology`.
 
 ## Deployment

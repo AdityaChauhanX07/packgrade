@@ -18,6 +18,18 @@ describe("catalogue input", () => {
     });
   });
 
+  it("reads quoted CSV with a BOM, a barcode-only header, and blank TSV lines", () => {
+    expect(parseCatalogue('\uFEFF"barcode","units_per_year"\r\n"0123456","0"\r\n"demo-water",""').entries).toEqual([
+      { code: "0123456", unitsPerYear: 0 }, { code: "demo-water", unitsPerYear: null },
+    ]);
+    expect(parseCatalogue(" \t \nbarcode\ndemo-cola\n").entries).toEqual([{ code: "demo-cola", unitsPerYear: null }]);
+  });
+
+  it("points to a malformed quoting line after a multiline field", () => {
+    const csv = 'barcode,units_per_year,product\r\n0123456,20,"Example\r\nBrand"\r\ndemo-cola,"25"extra';
+    expect(parseCatalogue(csv).error).toBe("Line 4 has an invalid quoted field.");
+  });
+
   it.each(["123456,1.5", "123456,-1", "123456,1,000", "123456,9007199254740992"])("rejects %s", (line) => {
     expect(parseCatalogue(line).error).toBeDefined();
   });
@@ -59,12 +71,13 @@ describe("catalogue results", () => {
   );
 
   it("exports escaped product names and retains a zero volume", () => {
-    const rows: AuditRow[] = [{ code: "0123456", name: '=1+"Test"', status: "graded", grade: "D",
+    const rows: AuditRow[] = [{ code: "0123456", name: '=1+"Test, Inc."\nBrand', status: "graded", grade: "D",
       score: 60, beforeGrams: 10, afterGrams: 5, confidence: "low", changes: ["PP lid"] }];
     const volumes = new Map([["0123456", 0]]);
     const csv = auditCsv(rows, volumes);
-    const expected = '"0123456","\'=1+""Test""","graded",0,"D",60,10,5,0,0,';
+    const expected = '"0123456","\'=1+""Test, Inc.""\nBrand","graded",0,"D",60,10,5,0,0,';
     expect(csv).toContain(expected);
     expect(csv).toContain('"low",0,"PP lid"');
+    expect(parseCatalogue(csv).entries).toEqual([{ code: "0123456", unitsPerYear: 0 }]);
   });
 });

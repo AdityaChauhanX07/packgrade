@@ -540,7 +540,9 @@ footer {
 
 .tool-button:focus-visible,
 .simulator :is(select, input):focus-visible,
-.audit-form textarea:focus-visible {
+.audit-form textarea:focus-visible,
+.audit-save input:focus-visible,
+.saved-audits summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -641,7 +643,8 @@ footer {
   max-width: 40rem;
 }
 
-.audit-form label {
+.audit-form label,
+.audit-save label {
   font-weight: 600;
 }
 
@@ -663,6 +666,63 @@ footer {
   color: var(--ink);
   font: 400 1rem / 1.5 Barlow, sans-serif;
   font-variant-numeric: tabular-nums;
+}
+
+.saved-audits {
+  max-width: 40rem;
+  margin-block: 1.25rem;
+  border-block: 1px solid var(--rule);
+}
+
+.saved-audits summary {
+  padding-block: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.saved-audits ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.saved-audits li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding-block: 0.65rem;
+  border-top: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+
+.saved-audits small {
+  display: block;
+  margin-top: 0.15rem;
+}
+
+.saved-audits .tool-actions,
+.audit-save .tool-actions {
+  margin: 0;
+}
+
+.audit-save {
+  margin-block: 1rem;
+}
+
+.audit-save label {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+.audit-save input {
+  width: min(100%, 16rem);
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
 }
 
 .audit-mix {
