@@ -2,7 +2,7 @@ import { annualTonnes, type AuditFixPlan, type AuditRow } from "./audit";
 import { formatCsv } from "./csv";
 import { applySwaps } from "./engine/fixes";
 import { gradePack } from "./engine/grade";
-import type { SavedAudit, SavedScenario } from "./saved-audits";
+import { implementationStatuses, type ImplementationStatus, type SavedAudit, type SavedScenario } from "./saved-audits";
 
 function usablePlan(plan: AuditFixPlan | undefined): plan is AuditFixPlan {
   const parts = plan?.pack?.parts;
@@ -81,20 +81,32 @@ export function compareAuditScenarios(scenarios: readonly AuditScenario[], first
   return { first, second, differences };
 }
 
-export function scenarioChecklistCsv(audit: SavedAudit, scenario: SavedScenario, products: readonly AuditScenario[]) {
-  const selected = new Set(scenario.fixes);
+export function scenarioChecklist(products: readonly AuditScenario[], fixes: readonly string[]) {
+  const selected = new Set(fixes);
   const productsByCode = new Map(products.map((product) => [product.row.code, product]));
   const projections = projectAudit(products, selected);
   let matched = 0;
 
-  const records = projections.map(({ code, grade, wasteGrams, avoidedTonnes }) => {
-    const { row, options, plan, volume } = productsByCode.get(code)!;
+  const items = projections.map((projection) => {
+    const { row, options, plan, volume } = productsByCode.get(projection.code)!;
     const choices = options.filter(({ key }) => selected.has(key));
     matched += choices.length;
     const fixes = plan ? choices.map(({ label }) => label) : row.changes;
+    return { row, fixes, volume, ...projection };
+  });
+  return { items, unavailable: selected.size - matched };
+}
+
+export function scenarioChecklistCsv(audit: SavedAudit, scenario: SavedScenario, products: readonly AuditScenario[],
+  statuses: ReadonlyMap<string, ImplementationStatus> = new Map(),
+) {
+  const { items, unavailable } = scenarioChecklist(products, scenario.fixes);
+  const records = items.map(({ code, row, fixes, volume, grade, wasteGrams, avoidedTonnes }) => {
+    const status = statuses.get(code);
     return [
       code, row.name, fixes.join(" | "), row.grade, grade, volume, row.beforeGrams, wasteGrams, avoidedTonnes,
-      row.confidence, row.capturedAt ?? null, audit.name, audit.savedAt, scenario.name, scenario.savedAt, null,
+      row.confidence, row.capturedAt ?? null, audit.name, audit.savedAt, scenario.name, scenario.savedAt,
+      status ? implementationStatuses[status] : null,
     ];
   });
   const header = [
@@ -102,5 +114,5 @@ export function scenarioChecklistCsv(audit: SavedAudit, scenario: SavedScenario,
     "non_recyclable_g_per_pack", "projected_non_recyclable_g_per_pack", "estimated_tonnes_avoided_per_year",
     "confidence", "snapshot_captured_at", "audit", "audit_saved_at", "scenario", "scenario_saved_at", "implementation_status",
   ];
-  return { csv: records.length ? formatCsv([header, ...records]) : null, unavailable: selected.size - matched };
+  return { csv: records.length ? formatCsv([header, ...records]) : null, unavailable };
 }

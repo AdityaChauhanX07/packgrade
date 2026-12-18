@@ -183,5 +183,12 @@ describe("audit what-if projections", () => {
     ]);
     expect(Number(records[0].estimated_tonnes_avoided_per_year)).toBeCloseTo(1.26);
     expect(scenarioChecklistCsv(audit, { ...scenario, fixes: ["demo-yogurt:99"] }, products)).toEqual({ csv: null, unavailable: 1 });
+
+    const tracked = scenarioChecklistCsv(audit, scenario, products, new Map([
+      ["0123456", "implemented"], ["222222", "in_progress"], ["demo-chips", "planned"],
+    ]));
+    expect(tracked.csv?.trimEnd().split("\r\n").slice(1).map((line) => line.split(",").at(-1))).toEqual([
+      '"Implemented"', "", '"In progress"',
+    ]);
   });
 });

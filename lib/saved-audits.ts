@@ -8,8 +8,19 @@ export type SavedAudit = AuditRecord & { id: string; entries: AuditInput[] };
 type ScenarioRecord = { name: string; savedAt: string; fixes: string[] };
 export type SavedScenario = ScenarioRecord & { id: string };
 
+export const implementationStatuses = {
+  planned: "Planned",
+  in_progress: "In progress",
+  implemented: "Implemented",
+} as const;
+export type ImplementationStatus = keyof typeof implementationStatuses;
+
 export function scenarioPrefix(auditId: string) {
   return `packgrade:scenario:v1:${encodeURIComponent(auditId)}:`;
+}
+
+export function scenarioStatusPrefix(scenarioId: string) {
+  return `${scenarioId}:implementation:`;
 }
 
 export function formatCatalogue(entries: readonly AuditInput[]) {
@@ -64,7 +75,7 @@ export function readSavedScenarios(storage: Storage, auditId: string) {
   if (storage.getItem(auditId) === null) return scenarios;
 
   for (const id of Object.keys(storage)) {
-    if (!id.startsWith(prefix)) continue;
+    if (!id.startsWith(prefix) || id.includes(":", prefix.length)) continue;
     try {
       const record = JSON.parse(storage.getItem(id) ?? "null") as ScenarioRecord | null;
       if (record && typeof record.name === "string" && Number.isFinite(Date.parse(record.savedAt))
@@ -89,6 +100,38 @@ export function storeScenario(storage: Storage, auditId: string, name: string, s
     throw new Error("The saved audit is unavailable.");
   }
   return { id, ...record };
+}
+
+export function readScenarioStatuses(storage: Storage, scenarioId: string) {
+  const prefix = scenarioStatusPrefix(scenarioId);
+  const statuses = new Map<string, ImplementationStatus>();
+  for (const key of Object.keys(storage)) {
+    if (!key.startsWith(prefix)) continue;
+    const status = storage.getItem(key);
+    if (status && Object.hasOwn(implementationStatuses, status)) {
+      statuses.set(key.slice(prefix.length), status as ImplementationStatus);
+    }
+  }
+  return statuses;
+}
+
+export function storeScenarioStatus(storage: Storage, scenarioId: string, code: string, status: ImplementationStatus | "") {
+  if (storage.getItem(scenarioId) === null) throw new Error("The saved scenario is unavailable.");
+  const key = scenarioStatusPrefix(scenarioId) + code;
+  if (status) storage.setItem(key, status);
+  else storage.removeItem(key);
+  if (storage.getItem(scenarioId) === null) {
+    storage.removeItem(key);
+    throw new Error("The saved scenario is unavailable.");
+  }
+}
+
+export function removeSavedScenario(storage: Storage, scenarioId: string) {
+  storage.removeItem(scenarioId);
+  const prefix = scenarioStatusPrefix(scenarioId);
+  for (const key of Object.keys(storage)) {
+    if (key.startsWith(prefix)) storage.removeItem(key);
+  }
 }
 
 export function removeSavedAudit(storage: Storage, auditId: string) {

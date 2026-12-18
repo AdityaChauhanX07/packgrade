@@ -3,8 +3,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { scenarioChecklistCsv, type AuditScenario } from "../lib/audit-scenario";
 import { downloadCsv } from "../lib/csv";
-import { readSavedScenarios, scenarioPrefix, storeScenario, type SavedAudit, type SavedScenario } from "../lib/saved-audits";
+import {
+  readSavedScenarios, readScenarioStatuses, removeSavedScenario, scenarioPrefix, storeScenario,
+  type SavedAudit, type SavedScenario,
+} from "../lib/saved-audits";
 import { ScenarioComparison } from "./scenario-comparison";
+import { ScenarioImplementation } from "./scenario-implementation";
 
 const savedDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "medium" });
 
@@ -22,6 +26,7 @@ export function SavedAuditScenarios({ audit, ensureAudit, selected, products, be
   const [name, setName] = useState("");
   const [saved, setSaved] = useState<SavedScenario[]>([]);
   const [notice, setNotice] = useState("");
+  const [trackingId, setTrackingId] = useState<string>();
   const auditId = audit?.id;
 
   useEffect(() => {
@@ -68,7 +73,14 @@ export function SavedAuditScenarios({ audit, ensureAudit, selected, products, be
   }
 
   function exportChecklist(audit: SavedAudit, scenario: SavedScenario) {
-    const { csv, unavailable } = scenarioChecklistCsv(audit, scenario, products);
+    let statuses;
+    try {
+      statuses = readScenarioStatuses(localStorage, scenario.id);
+    } catch {
+      setNotice("The checklist could not be exported with its implementation statuses.");
+      return;
+    }
+    const { csv, unavailable } = scenarioChecklistCsv(audit, scenario, products, statuses);
     if (!csv) {
       setNotice("This scenario has no available fixes to export.");
       return;
@@ -80,7 +92,7 @@ export function SavedAuditScenarios({ audit, ensureAudit, selected, products, be
   function remove(scenario: SavedScenario) {
     if (!window.confirm(`Remove the saved scenario “${scenario.name}”?`)) return;
     try {
-      localStorage.removeItem(scenario.id);
+      removeSavedScenario(localStorage, scenario.id);
       setSaved((prior) => prior.filter(({ id }) => id !== scenario.id));
       setNotice(`Removed scenario “${scenario.name}”.`);
     } catch {
@@ -115,11 +127,17 @@ export function SavedAuditScenarios({ audit, ensureAudit, selected, products, be
                 <div className="tool-actions">
                   <button type="button" className="tool-button secondary" aria-label={`Open scenario ${scenario.name}`}
                     onClick={() => open(scenario)}>Open</button>
+                  <button type="button" className="tool-button secondary" aria-label={`Track implementation for ${scenario.name}`}
+                    aria-expanded={trackingId === scenario.id} aria-controls={trackingId === scenario.id ? "scenario-implementation" : undefined}
+                    onClick={() => setTrackingId(trackingId === scenario.id ? undefined : scenario.id)}>
+                    Track implementation
+                  </button>
                   <button type="button" className="tool-button secondary" aria-label={`Export checklist for ${scenario.name}`}
                     onClick={() => exportChecklist(audit, scenario)}>Export checklist</button>
                   <button type="button" className="tool-button secondary" aria-label={`Remove scenario ${scenario.name}`}
                     onClick={() => remove(scenario)}>Remove</button>
                 </div>
+                {trackingId === scenario.id && <ScenarioImplementation scenario={scenario} products={products} />}
               </li>
             ))}
           </ul>

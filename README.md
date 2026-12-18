@@ -43,7 +43,7 @@ Use **What-if packaging fixes** in an audit’s results to preview individual re
 
 Choose **Save scenario** to keep a named set of fixes with its audit in this browser. The first scenario also saves the audit if needed. Open that audit, then choose an entry from **Saved scenarios** to restore its selections and projections. Removing an audit also removes its scenarios.
 
-Choose **Export checklist** on a saved scenario to download one CSV row per product with selected fixes, projected waste, and estimated annual savings. The annual savings field is blank when yearly units are missing. Use `implementation_status` to track progress in a spreadsheet.
+Choose **Track implementation** on a saved scenario to mark each product as **Planned**, **In progress**, or **Implemented**. These statuses are saved for that scenario in the current browser. Use **Export checklist** to download each product’s selected fixes, projected waste, estimated annual savings, and current implementation status. Annual savings are blank when yearly units are missing. Status stays blank in the CSV for untracked products.
 
 Open **Compare saved scenarios** after saving two scenarios with the same audit. The comparison lists fixes unique to each scenario and estimates each outcome with the audit’s original sales volumes. It leaves your current what-if selections in place.
 
