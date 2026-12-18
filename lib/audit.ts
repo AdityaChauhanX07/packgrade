@@ -1,4 +1,4 @@
-import { gradeBands, type Grade } from "./engine/grade";
+import { gradeBands, type Grade, type GradeReport } from "./engine/grade";
 import { parseBarcode } from "./off/barcode";
 import { findSample } from "./samples";
 
@@ -6,7 +6,17 @@ export const auditLimit = 20;
 
 export type AuditInput = { code: string; unitsPerYear: number | null };
 export type AuditRow =
-  | { code: string; name: string; status: "graded"; grade: Grade; score: number; beforeGrams: number; afterGrams: number }
+  | {
+    code: string;
+    name: string;
+    status: "graded";
+    grade: Grade;
+    score: number;
+    beforeGrams: number;
+    afterGrams: number;
+    confidence: GradeReport["confidence"]["level"];
+    changes: string[];
+  }
   | { code: string; name?: string; status: "no-data" | "not-found" | "unavailable"; message: string };
 
 export function parseAuditCode(value: string) {
@@ -44,6 +54,14 @@ export function annualTonnes(grams: number, unitsPerYear: number | null | undefi
   return unitsPerYear == null ? null : grams * unitsPerYear / 1_000_000;
 }
 
+export function rankAuditActions(rows: readonly AuditRow[], units: ReadonlyMap<string, number | null>) {
+  return rows.flatMap((row) => {
+    if (row.status !== "graded" || !row.changes.length) return [];
+    const avoidedTonnes = annualTonnes(row.beforeGrams - row.afterGrams, units.get(row.code));
+    return avoidedTonnes !== null && avoidedTonnes > 0 ? [{ ...row, avoidedTonnes }] : [];
+  }).sort((first, second) => second.avoidedTonnes - first.avoidedTonnes);
+}
+
 export function summariseAudit(rows: readonly AuditRow[], units: ReadonlyMap<string, number | null>) {
   const grades = { A: 0, B: 0, C: 0, D: 0, E: 0 };
   let graded = 0;
@@ -79,11 +97,13 @@ export function auditCsv(rows: readonly AuditRow[], units: ReadonlyMap<string, n
     return row.status === "graded" ? [
       row.code, row.name, row.status, volume, row.grade, row.score, row.beforeGrams, row.afterGrams,
       annualTonnes(row.beforeGrams, volume), annualTonnes(row.afterGrams, volume), null,
-    ] : [row.code, row.name ?? null, row.status, volume, null, null, null, null, null, null, row.message];
+      row.confidence, annualTonnes(row.beforeGrams - row.afterGrams, volume), row.changes.join(" | "),
+    ] : [row.code, row.name ?? null, row.status, volume, null, null, null, null, null, null, row.message, null, null, null];
   });
   const header = [
     "barcode", "product", "status", "units_per_year", "grade", "recyclable_share_percent",
     "non_recyclable_g_per_pack", "non_recyclable_g_after_drop_ins", "tonnes_per_year", "tonnes_after_drop_ins", "note",
+    "confidence", "estimated_tonnes_avoided_per_year", "suggested_drop_ins",
   ];
   return [header, ...records].map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { POST } from "../app/api/audit/route";
-import { auditCsv, auditLimit, parseCatalogue, summariseAudit, type AuditRow } from "../lib/audit";
+import { auditCsv, auditLimit, parseCatalogue, rankAuditActions, summariseAudit, type AuditRow } from "../lib/audit";
 import { samples } from "../lib/samples";
 
 function request(codes: unknown) {
@@ -42,6 +42,14 @@ describe("catalogue results", () => {
     expect(summary).toMatchObject({ grades: { A: 2, B: 0, C: 1, D: 1, E: 3 }, graded: 7, belowC: 4, withVolumes: 2 });
     expect(summary.beforeTonnes).toBeCloseTo(0.54);
     expect(summary.afterTonnes).toBeCloseTo(0.26);
+
+    const ranked = rankAuditActions(rows, new Map([
+      ["demo-water", 100_000], ["demo-yogurt", 100_000], ["demo-cola", 100_000], ["demo-chips", 0],
+    ]));
+    expect(ranked.map(({ code }) => code)).toEqual(["demo-yogurt", "demo-water"]);
+    expect(ranked[0]).toMatchObject({ changes: ["PP pot", "HDPE closure"], confidence: "high" });
+    expect(ranked[0].avoidedTonnes).toBeCloseTo(1.324);
+    expect(ranked[1].avoidedTonnes).toBeCloseTo(0.28);
   });
 
   it.each([{ codes: [] }, { codes: ["demo-water", "DEMO-WATER"] }, { codes: ["bad-code"] }, { codes: [123456] }])(
@@ -52,10 +60,11 @@ describe("catalogue results", () => {
 
   it("exports escaped product names and retains a zero volume", () => {
     const rows: AuditRow[] = [{ code: "0123456", name: '=1+"Test"', status: "graded", grade: "D",
-      score: 60, beforeGrams: 10, afterGrams: 5 }];
+      score: 60, beforeGrams: 10, afterGrams: 5, confidence: "low", changes: ["PP lid"] }];
     const volumes = new Map([["0123456", 0]]);
     const csv = auditCsv(rows, volumes);
     const expected = '"0123456","\'=1+""Test""","graded",0,"D",60,10,5,0,0,';
     expect(csv).toContain(expected);
+    expect(csv).toContain('"low",0,"PP lid"');
   });
 });

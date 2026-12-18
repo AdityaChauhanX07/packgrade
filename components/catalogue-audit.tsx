@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  annualTonnes, auditCsv, auditLimit, parseCatalogue, summariseAudit, type AuditInput, type AuditRow,
+  annualTonnes, auditCsv, auditLimit, parseCatalogue, rankAuditActions, summariseAudit, type AuditInput, type AuditRow,
 } from "../lib/audit";
 import { gradeBands } from "../lib/engine/grade";
 import { GradeBadge, percent } from "./grade-display";
@@ -24,6 +24,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
 
   const volumes = new Map(entries.map(({ code, unitsPerYear }) => [code, unitsPerYear]));
   const summary = summariseAudit(rows, volumes);
+  const actions = rankAuditActions(rows, volumes);
 
   async function audit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -121,6 +122,25 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
                 {gradeBands.map(({ grade }) => <li key={grade}><GradeBadge grade={grade} /><span>{summary.grades[grade]}</span></li>)}
               </ul>
 
+              <section className="audit-actions" aria-labelledby="audit-actions-heading">
+                <h3 id="audit-actions-heading">Which changes avoid the most waste?</h3>
+                {actions.length > 0 ? (
+                  <ol>
+                    {actions.map((action) => (
+                      <li key={action.code}>
+                        <div>
+                          <Link href={`/p/${action.code}`} prefetch={false}>{action.name}</Link>
+                          <span>{action.changes.join(", ")}</span>
+                          {action.confidence === "low" && <small className="confidence-warning">Low confidence · Check the part data before acting</small>}
+                        </div>
+                        <strong>{action.avoidedTonnes < 0.0001 ? "<0.0001" : tonnes.format(action.avoidedTonnes)} t/year estimated</strong>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="tool-intro">Annual rankings need a suggested change and yearly units sold.</p>
+                )}
+              </section>
               <div className="tool-actions">
                 <button type="button" className="tool-button secondary" onClick={exportCsv}>Export CSV</button>
               </div>

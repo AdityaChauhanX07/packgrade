@@ -10,7 +10,7 @@ async function auditProduct(code: string): Promise<AuditRow> {
     const entry = await lookupPack(code);
     if (!entry) return { code, status: "not-found", message: "Barcode not found." };
 
-    const { before, after } = planFixes(entry.pack);
+    const { before, after, dropIns } = planFixes(entry.pack);
     if (before.score === null || before.grade === null) {
       return { code, name: entry.name, status: "no-data", message: "No packaging data to grade." };
     }
@@ -20,6 +20,8 @@ async function auditProduct(code: string): Promise<AuditRow> {
       code, score, grade, name: entry.name, status: "graded",
       beforeGrams: Math.max(0, totalGrams - recyclableGrams),
       afterGrams: Math.max(0, totalGrams - (after?.recyclableGrams ?? recyclableGrams)),
+      confidence: before.confidence.level,
+      changes: dropIns.map(({ label }) => label),
     };
   } catch (error) {
     if (!isLookupError(error)) throw error;
