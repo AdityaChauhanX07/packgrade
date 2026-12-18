@@ -22,7 +22,7 @@ export async function GET(_request: Request, { params }: Context) {
       complete: Boolean(pack.complete),
       report,
       fixes,
-    });
+    }, found.source === "snapshot" ? { headers: { "Cache-Control": "no-store" } } : undefined);
   } catch (error) {
     if (!isLookupError(error)) throw error;
     const headers = error.retryAfter ? { "Retry-After": String(error.retryAfter) } : undefined;

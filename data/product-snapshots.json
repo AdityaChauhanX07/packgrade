@@ -1,0 +1,143 @@
+[
+  {
+    "capturedAt": "2026-12-18T08:33:28.490Z",
+    "product": {
+      "brands": "Ferrero, Nutella",
+      "code": "3017620422003",
+      "packagings": [
+        {
+          "food_contact": 1,
+          "material": {
+            "id": "en:plastic",
+            "lc_name": "Plastic"
+          },
+          "number_of_units": 6,
+          "quantity_per_unit": "25 cl",
+          "quantity_per_unit_unit": "cl",
+          "quantity_per_unit_value": 25,
+          "recycling": {
+            "id": "en:recycle",
+            "lc_name": "recycle"
+          },
+          "shape": {
+            "id": "en:bottle",
+            "lc_name": "Bottle"
+          },
+          "weight_measured": 10
+        },
+        {
+          "food_contact": 1,
+          "shape": {
+            "id": "en:jar",
+            "lc_name": "Jar"
+          }
+        }
+      ],
+      "packagings_complete": 1,
+      "product_name": "Nutella",
+      "quantity": "400 g e"
+    }
+  },
+  {
+    "capturedAt": "2026-12-18T08:33:34.305Z",
+    "product": {
+      "brands": "Bonne Maman",
+      "code": "3608580065340",
+      "packagings": [
+        {
+          "food_contact": 1,
+          "material": {
+            "id": "en:steel",
+            "lc_name": "Steel"
+          },
+          "number_of_units": 1,
+          "quantity_per_unit": "360 g",
+          "quantity_per_unit_unit": "g",
+          "quantity_per_unit_value": 360,
+          "recycling": {
+            "id": "en:recycle-in-sorting-bin",
+            "lc_name": "recycle in sorting bin"
+          },
+          "shape": {
+            "id": "en:lid",
+            "lc_name": "Lid"
+          },
+          "weight_measured": 12.86
+        },
+        {
+          "food_contact": 1,
+          "material": {
+            "id": "en:clear-glass",
+            "lc_name": "Clear Glass"
+          },
+          "number_of_units": 1,
+          "quantity_per_unit": "360 g",
+          "quantity_per_unit_unit": "g",
+          "quantity_per_unit_value": 360,
+          "recycling": {
+            "id": "en:recycle-in-glass-bin",
+            "lc_name": "recycle in glass bin"
+          },
+          "shape": {
+            "id": "en:jar",
+            "lc_name": "Jar"
+          },
+          "weight_measured": 198.29
+        },
+        {
+          "food_contact": 0,
+          "material": {
+            "id": "en:paper",
+            "lc_name": "Paper"
+          },
+          "number_of_units": 1,
+          "quantity_per_unit": "360 g",
+          "quantity_per_unit_unit": "g",
+          "quantity_per_unit_value": 360,
+          "recycling": {
+            "id": "en:recycle-in-glass-bin",
+            "lc_name": "recycle in glass bin"
+          },
+          "shape": {
+            "id": "en:label",
+            "lc_name": "label"
+          }
+        }
+      ],
+      "packagings_complete": 1,
+      "product_name": "Pâte à tartiner noisettes et cacao",
+      "quantity": "360 gram"
+    }
+  },
+  {
+    "capturedAt": "2026-12-18T08:33:39.965Z",
+    "product": {
+      "brands": "COCA-COLA SERVICES SA/NV",
+      "code": "5449000000996",
+      "packagings": [
+        {
+          "food_contact": 1,
+          "material": {
+            "id": "en:aluminium",
+            "lc_name": "Aluminium"
+          },
+          "number_of_units": 1,
+          "quantity_per_unit": "33 cl",
+          "quantity_per_unit_unit": "cl",
+          "quantity_per_unit_value": 33,
+          "recycling": {
+            "id": "en:recycle-with-plastics-metal-and-bricks",
+            "lc_name": "recycle with plastics - metal and bricks"
+          },
+          "shape": {
+            "id": "en:drink-can",
+            "lc_name": "Drink can"
+          }
+        }
+      ],
+      "packagings_complete": 1,
+      "product_name": "Coca-Cola Original",
+      "quantity": "330 ml"
+    }
+  }
+]

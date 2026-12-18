@@ -50,3 +50,9 @@ Open `/search` to find products by name through the Open Food Facts Search API a
 The catalogue audit ranks suggested changes by estimated tonnes of non-recyclable packaging avoided per year. It flags low-confidence estimates and includes the suggested changes in the CSV.
 
 On real product reports, **Find alternatives** checks up to three specific Open Food Facts categories. When several specific tags are available, a candidate must share at least two of them. Matches use the same unit and multipack count, have a size within 25%, and score at least five percentage points higher. Candidates need medium or high confidence. Use **Compare packs** to review their current barcode records.
+
+## Saved product reports
+
+PackGrade first checks Open Food Facts. When the service is unavailable or rate-limited, the three barcodes listed under **Saved product reports** can use the dated captures in `data/product-snapshots.json`. A live not-found response stays a not-found response. Reports, comparisons and audits label saved data, and the product API returns `source: "snapshot"` and `capturedAt` when a backup is used.
+
+Run `npm run snapshots:refresh` when Open Food Facts is reachable. On a proxied cloud machine, prefix the command with `NODE_USE_ENV_PROXY=1`. The refresh replaces the bundle only after all selected records are fetched and checked. It is independent of the build. The captured product records come from [Open Food Facts contributors](https://world.openfoodfacts.org/) under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).

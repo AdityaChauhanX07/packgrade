@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SnapshotDate } from "./snapshot-date";
 import type { ReactNode } from "react";
 import type { planFixes } from "../lib/engine/fixes";
 import type { PackLookup } from "../lib/pack-lookup";
@@ -52,6 +53,7 @@ export function PackComparison({ columns }: { columns: readonly ComparisonColumn
                   {"entry" in column ? <>
                     <Link href={`/p/${column.code}`} prefetch={false}>{column.entry.name}</Link>
                     <small>{[column.entry.pack.quantity, column.code].filter(Boolean).join(" · ")}</small>
+                    {column.entry.capturedAt && <small>Snapshot from <SnapshotDate at={column.entry.capturedAt} /></small>}
                     {column.plan.before.grade === null && <small>No packaging data to grade</small>}
                   </> : <>{column.code}<small>{column.message}</small></>}
                 </th>

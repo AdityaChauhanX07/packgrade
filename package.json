@@ -11,7 +11,8 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "taxonomy": "node scripts/build-taxonomy.mjs"
+    "taxonomy": "node scripts/build-taxonomy.mjs",
+    "snapshots:refresh": "node scripts/refresh-snapshots.mjs"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",

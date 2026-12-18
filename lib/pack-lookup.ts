@@ -1,16 +1,25 @@
 import type { Pack } from "./engine/grade";
-import { lookupProduct } from "./off/client";
+import { isLookupError, lookupProduct } from "./off/client";
+import type { Product } from "./off/product";
+import { findProductSnapshot } from "./product-snapshots";
 import { findSample } from "./samples";
-
-export type PackSource = "demo" | "open-food-facts";
 
 export type PackLookup = {
   code: string;
   name: string;
   brands?: string;
-  source: PackSource;
   pack: Pack;
-};
+} & ({
+  source: "demo" | "open-food-facts";
+  capturedAt?: never;
+} | {
+  source: "snapshot";
+  capturedAt: string;
+});
+
+function packDetails({ code, name, brands, parts, quantity, complete }: Product) {
+  return { code, name, brands, pack: { parts, quantity, complete } };
+}
 
 export async function lookupPack(code: string): Promise<PackLookup | null> {
   const sample = findSample(code);
@@ -21,8 +30,13 @@ export async function lookupPack(code: string): Promise<PackLookup | null> {
     pack: sample,
   };
 
-  const product = await lookupProduct(code);
-  if (!product) return null;
-  const { code: barcode, name, brands, parts, quantity, complete } = product;
-  return { code: barcode, name, brands, source: "open-food-facts", pack: { parts, quantity, complete } };
+  try {
+    const product = await lookupProduct(code);
+    return product ? { ...packDetails(product), source: "open-food-facts" } : null;
+  } catch (error) {
+    if (!isLookupError(error) || (error.kind !== "unavailable" && error.kind !== "limited")) throw error;
+    const saved = findProductSnapshot(code);
+    if (!saved) throw error;
+    return { ...packDetails(saved.product), source: "snapshot", capturedAt: saved.capturedAt };
+  }
 }

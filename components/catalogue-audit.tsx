@@ -7,6 +7,7 @@ import {
 } from "../lib/audit";
 import { gradeBands } from "../lib/engine/grade";
 import { GradeBadge, percent } from "./grade-display";
+import { SnapshotDate } from "./snapshot-date";
 
 const tonnes = new Intl.NumberFormat("en", { maximumFractionDigits: 4 });
 const whole = new Intl.NumberFormat("en");
@@ -131,6 +132,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
                         <div>
                           <Link href={`/p/${action.code}`} prefetch={false}>{action.name}</Link>
                           <span>{action.changes.join(", ")}</span>
+                          {action.capturedAt && <small>Snapshot from <SnapshotDate at={action.capturedAt} /></small>}
                           {action.confidence === "low" && <small className="confidence-warning">Low confidence · Check the part data before acting</small>}
                         </div>
                         <strong>{action.avoidedTonnes < 0.0001 ? "<0.0001" : tonnes.format(action.avoidedTonnes)} t/year estimated</strong>
@@ -162,6 +164,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
                           <th scope="row">
                             {row.name ? <Link href={`/p/${row.code}`}>{row.name}</Link> : <strong>{row.code}</strong>}
                             {row.name && <small>{row.code}</small>}
+                            {row.capturedAt && <small>Snapshot from <SnapshotDate at={row.capturedAt} /></small>}
                             {row.status !== "graded" && <small>{row.message}</small>}
                           </th>
                           <td>{row.status === "graded" ? `${row.grade} · ${percent(row.score)}` : "—"}</td>

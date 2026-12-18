@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PackReport } from "../../../components/pack-report";
+import { SnapshotDate } from "../../../components/snapshot-date";
 import { comparisonPath } from "../../../lib/compare";
 import { parseBarcode } from "../../../lib/off/barcode";
 import { isLookupError } from "../../../lib/off/client";
@@ -50,6 +51,12 @@ export default async function ProductReport({ params }: Props) {
   return (
     <main className="spec-sheet">
       <SiteHeader />
+      {entry.source === "snapshot" && (
+        <aside className="snapshot-notice" aria-label="Saved product data">
+          <strong>Saved Open Food Facts snapshot</strong>
+          <p>The live lookup couldn’t complete. This report uses packaging data captured on <SnapshotDate at={entry.capturedAt} />.</p>
+        </aside>
+      )}
       <PackReport entry={entry} />
       <footer>
         <Link href={comparisonPath([entry.code])} prefetch={false}>Compare this packaging</Link>

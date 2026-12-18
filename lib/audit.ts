@@ -4,7 +4,7 @@ import { parsePackCode } from "./pack-code";
 export const auditLimit = 20;
 
 export type AuditInput = { code: string; unitsPerYear: number | null };
-export type AuditRow =
+export type AuditRow = (
   | {
     code: string;
     name: string;
@@ -16,7 +16,8 @@ export type AuditRow =
     confidence: GradeReport["confidence"]["level"];
     changes: string[];
   }
-  | { code: string; name?: string; status: "no-data" | "not-found" | "unavailable"; message: string };
+  | { code: string; name?: string; status: "no-data" | "not-found" | "unavailable"; message: string }
+) & { capturedAt?: string };
 
 export function parseCatalogue(source: string): { entries: AuditInput[]; error?: never } | { error: string; entries?: never } {
   const entries: AuditInput[] = [];
@@ -91,13 +92,13 @@ export function auditCsv(rows: readonly AuditRow[], units: ReadonlyMap<string, n
     return row.status === "graded" ? [
       row.code, row.name, row.status, volume, row.grade, row.score, row.beforeGrams, row.afterGrams,
       annualTonnes(row.beforeGrams, volume), annualTonnes(row.afterGrams, volume), null,
-      row.confidence, annualTonnes(row.beforeGrams - row.afterGrams, volume), row.changes.join(" | "),
-    ] : [row.code, row.name ?? null, row.status, volume, null, null, null, null, null, null, row.message, null, null, null];
+      row.confidence, annualTonnes(row.beforeGrams - row.afterGrams, volume), row.changes.join(" | "), row.capturedAt ?? null,
+    ] : [row.code, row.name ?? null, row.status, volume, null, null, null, null, null, null, row.message, null, null, null, row.capturedAt ?? null];
   });
   const header = [
     "barcode", "product", "status", "units_per_year", "grade", "recyclable_share_percent",
     "non_recyclable_g_per_pack", "non_recyclable_g_after_drop_ins", "tonnes_per_year", "tonnes_after_drop_ins", "note",
-    "confidence", "estimated_tonnes_avoided_per_year", "suggested_drop_ins",
+    "confidence", "estimated_tonnes_avoided_per_year", "suggested_drop_ins", "snapshot_captured_at",
   ];
   return [header, ...records].map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }

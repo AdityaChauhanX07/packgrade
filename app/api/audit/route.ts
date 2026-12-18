@@ -13,7 +13,7 @@ async function auditProduct(code: string): Promise<AuditRow> {
 
     const { before, after, dropIns } = planFixes(entry.pack);
     if (before.score === null || before.grade === null) {
-      return { code, name: entry.name, status: "no-data", message: "No packaging data to grade." };
+      return { code, name: entry.name, status: "no-data", message: "No packaging data to grade.", capturedAt: entry.capturedAt };
     }
 
     const { score, grade, totalGrams, recyclableGrams } = before;
@@ -23,6 +23,7 @@ async function auditProduct(code: string): Promise<AuditRow> {
       afterGrams: Math.max(0, totalGrams - (after?.recyclableGrams ?? recyclableGrams)),
       confidence: before.confidence.level,
       changes: dropIns.map(({ label }) => label),
+      capturedAt: entry.capturedAt,
     };
   } catch (error) {
     if (!isLookupError(error)) throw error;

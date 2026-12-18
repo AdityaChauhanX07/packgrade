@@ -901,3 +901,35 @@ footer {
   color: var(--ink);
   font: inherit;
 }
+
+.saved-reports {
+  padding: 0;
+  margin-bottom: 0;
+  list-style: none;
+}
+
+.saved-reports li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.saved-reports span {
+  font-size: 0.9rem;
+}
+
+.snapshot-notice {
+  border-left: 3px solid var(--ink);
+  background: #e9ddc9;
+  padding: 0.75rem 1rem;
+  margin-top: 1.25rem;
+}
+
+.snapshot-notice p {
+  margin: 0.25rem 0 0;
+  max-width: 65ch;
+  font-size: 1rem;
+}
