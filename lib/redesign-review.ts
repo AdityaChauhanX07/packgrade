@@ -1,0 +1,131 @@
+import type { GradedPart, GradeReport, Pack } from "./engine/grade";
+import type { RedesignProduct } from "./redesign";
+import {
+  petSleeveIndexes, recyClassSleeveGuidance, recyClassSortingGuidance, sleeveBottleSizes,
+  sleeveCoverage, sleeveFloatGuidance, sleeveSortingGuidance, sleeveSources, type GuidanceLink, type SleeveDetails,
+} from "./sleeve-guidance";
+import { grams, percent } from "./units";
+
+type Review = { product: RedesignProduct; design: Pack; original: GradeReport; revised: GradeReport };
+
+function escapeHtml(value: string) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+}
+
+function reference({ label, url }: GuidanceLink) {
+  return `<a href="${escapeHtml(url)}">${escapeHtml(label)}</a>`;
+}
+
+function gradeRow(label: string, report: GradeReport) {
+  return `<tr><th scope="row">${label}</th><td>${report.grade ?? "Ungraded"}</td>
+    <td>${report.score === null ? "—" : percent(report.score)}</td>
+    <td>${grams(Math.max(0, report.totalGrams - report.recyclableGrams))}</td></tr>`;
+}
+
+function partDescription(part: GradedPart | undefined) {
+  if (!part) return "Excluded from the estimate";
+  const estimated = part.weightSource === "estimated" ? " (estimated)" : "";
+  return `${escapeHtml(part.shapeName)} · ${escapeHtml(part.materialName)}
+    <small>${part.units} × ${grams(part.unitGrams)}${estimated}</small>`;
+}
+
+function coverageText(raw: SleeveDetails["coverage"]) {
+  const coverage = sleeveCoverage(raw);
+  return coverage === undefined ? "Not entered" : `${coverage}%`;
+}
+
+function sleeveSection(part: GradedPart, details: SleeveDetails) {
+  const sorting = sleeveSortingGuidance(details, part.material);
+  const flotation = sleeveFloatGuidance(details.floatResult);
+  const volume = details.bottleSize ? sleeveBottleSizes[details.bottleSize] : "Unknown";
+  const floatResult = details.floatResult === "floats" ? "Floats" : details.floatResult === "sinks" ? "Sinks" : "Not tested";
+  const aprLinks = [sleeveSources.apr, ...(sorting.protocols ?? []), ...(flotation.protocols ?? [])];
+
+  return `<article>
+    <h3>Part ${part.index + 1} · ${escapeHtml(part.materialName)}</h3>
+    <dl class="measurements">
+      <div><dt>Bottle body volume</dt><dd>${escapeHtml(volume)}</dd></div>
+      <div><dt>Float test in water</dt><dd>${floatResult}</dd></div>
+      <div><dt>APR sleeve coverage</dt><dd><span>${coverageText(details.coverage)}</span><small>Side wall and shoulder</small></dd></div>
+      <div><dt>RecyClass non-PET coverage</dt><dd><span>${coverageText(details.recyClassCoverage)}</span><small>Bottle surface covered by non-PET decoration</small></dd></div>
+    </dl>
+    <div class="findings">
+      <section>
+        <h4>APR</h4>
+        <ul><li>${escapeHtml(sorting.text)}</li><li>${escapeHtml(flotation.text)}</li></ul>
+        <ul class="references">${aprLinks.map((link) => `<li>${reference(link)}</li>`).join("")}</ul>
+      </section>
+      <section>
+        <h4>RecyClass</h4>
+        <ul><li>${escapeHtml(recyClassSortingGuidance(details))}</li><li>${escapeHtml(recyClassSleeveGuidance(part.material, details.floatResult))}</li></ul>
+        <ul class="references"><li>${reference(sleeveSources.recyClass)}</li><li>${reference(sleeveSources.recyClassSorting)}</li></ul>
+      </section>
+    </div>
+  </article>`;
+}
+
+export function redesignReviewHtml({ product, design, original, revised }: Review) {
+  const revisedParts = new Map(revised.parts.map((part) => [part.index, part]));
+  const parts = original.parts.map((part) => `<tr><th scope="row">${part.index + 1}</th>
+    <td>${partDescription(part)}</td><td>${partDescription(revisedParts.get(part.index))}</td></tr>`);
+  const sleeveIndexes = petSleeveIndexes(revised);
+  const sleeves = revised.parts.filter(({ index }) => sleeveIndexes.has(index))
+    .map((part) => sleeveSection(part, design.parts[part.index].sleeve ?? {}));
+  const name = escapeHtml(product.name);
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${name} | PackGrade redesign review</title>
+  <style>
+    body { max-width: 54rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; color: #0c2340; overflow-wrap: anywhere; }
+    header { border-bottom: 3px solid currentColor; padding-bottom: 1rem; }
+    h1, h2, h3, h4, header p { margin: 0; }
+    h2 { margin-top: 1.5rem; }
+    article { border-top: 1px solid #b2bfca; margin-top: .75rem; padding-top: .75rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
+    th, td { border-bottom: 1px solid #b2bfca; padding: .45rem; text-align: left; vertical-align: top; }
+    small { display: block; }
+    .measurements, .findings { display: grid; gap: .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    dt { font-size: .9rem; } dd { margin: 0; font-weight: 600; }
+    dd small { font-weight: 400; }
+    ul { margin: .35rem 0 .65rem; padding-left: 1.2rem; }
+    .references { font-size: .9rem; }
+    a { color: #9a0054; overflow-wrap: anywhere; }
+    footer { margin-top: 1.5rem; border-top: 1px solid #b2bfca; padding-top: .5rem; font-size: .9rem; }
+    @media (max-width: 35rem) { .measurements, .findings { grid-template-columns: minmax(0, 1fr); } }
+    @media print {
+      body { margin: 0; padding: 0; color: #111; font-size: 10.5pt; }
+      h2 { margin-top: 1rem; }
+      th, td { padding: .3rem; }
+      h2, h3, h4 { break-after: avoid; }
+      tr, .findings section { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header><p>PackGrade · ${escapeHtml(product.code)}</p><h1>${name} redesign review</h1></header>
+  <main>
+    <section>
+      <h2>PackGrade estimates</h2>
+      <table>
+        <thead><tr><th scope="col">Design</th><th scope="col">Grade</th><th scope="col">Recyclable by weight</th><th scope="col">Non-recyclable per pack</th></tr></thead>
+        <tbody>${gradeRow("Original", original)}${gradeRow("Redesign", revised)}</tbody>
+      </table>
+    </section>
+    <section>
+      <h2>Packaging parts</h2>
+      <table>
+        <thead><tr><th scope="col">Part</th><th scope="col">Original</th><th scope="col">Redesign</th></tr></thead>
+        <tbody>${parts.join("")}</tbody>
+      </table>
+    </section>
+    ${sleeves.length ? `<section><h2>PET bottle sleeve findings</h2>${sleeves.join("")}</section>` : ""}
+  </main>
+  <footer>PackGrade estimates recycling potential by weight.${sleeves.length ? " The guidance findings use the recorded redesign inputs." : ""}</footer>
+</body>
+</html>`;
+}

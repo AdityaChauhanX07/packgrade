@@ -17,6 +17,41 @@ export type SleeveDetails = {
   floatResult?: "floats" | "sinks";
 };
 
+export type GuidanceLink = { label: string; url: string };
+type AprFinding = { text: string; protocols?: readonly GuidanceLink[] };
+
+export const sleeveSources = {
+  apr: {
+    label: "APR PET label guidance",
+    url: "https://plasticsrecycling.org/apr-design-hub/apr-design-guide/pet-rigid/#surface-area-coverage",
+  },
+  recyClass: {
+    label: "RecyClass PET bottle guidance (PDF)",
+    url: "https://recyclass.eu/wp-content/uploads/2026/04/RecyClass-DfR-Guidelines-Transparent-clear-light-blue-PET-bottles.pdf",
+  },
+  recyClassSorting: {
+    label: "Sorting Evaluation Protocol (PDF)",
+    url: "https://recyclass.eu/wp-content/uploads/2026/03/SEP-01-V3.0.pdf",
+  },
+};
+
+const aprSortingProtocols = [
+  { label: "SORT-S-01 near-infrared sorting", url: "https://plasticsrecycling.org/wp-content/uploads/2024/07/SORT-S-01-NIR.pdf" },
+  { label: "SORT-S-04 colour sorting for clear PET", url: "https://plasticsrecycling.org/wp-content/uploads/2024/07/SORT-S-04-Color.pdf" },
+];
+
+const aprFloatFindings = {
+  floats: { text: "A floating sleeve can separate from PET flakes. APR also evaluates its film, ink and adhesive." },
+  sinks: {
+    text: "APR calls for compatibility testing (PET-CG-02) for sinking film labels.",
+    protocols: [{ label: "PET-CG-02 compatibility for clear PET", url: "https://plasticsrecycling.org/wp-content/uploads/2025/09/PET-CG-02_rev8.pdf" }],
+  },
+  untested: {
+    text: "Float-test the finished sleeve, including ink and any adhesive.",
+    protocols: [{ label: "PET-S-05 sink or float test", url: "https://plasticsrecycling.org/wp-content/uploads/2024/07/PET-S-05.pdf" }],
+  },
+};
+
 const nonPetFilms = new Set<Material>(["pp", "pe", "hdpe", "ldpe", "pvc", "ps", "eps"]);
 
 export function isSleeveBottleSize(value: unknown): value is SleeveBottleSize {
@@ -33,28 +68,36 @@ export function sleeveCoverage(value: SleeveDetails["coverage"]) {
   return Number.isFinite(coverage) && coverage >= 0 && coverage <= 100 ? coverage : undefined;
 }
 
-export function sleeveSortingGuidance(details: SleeveDetails, material: Material) {
+export function sleeveSortingGuidance(details: SleeveDetails, material: Material): AprFinding {
   const smallLimit = 55;
   const largeLimit = 75;
   const coverage = sleeveCoverage(details.coverage);
   const limit = details.bottleSize && (details.bottleSize === "over-550" ? largeLimit : smallLimit);
 
   if (coverage === undefined) {
-    return `APR prefers coverage up to ${smallLimit}% for bottles up to 550 mL and up to ${largeLimit}% for larger bottles.`;
+    return { text: `APR prefers coverage up to ${smallLimit}% for bottles up to 550 mL and up to ${largeLimit}% for larger bottles.` };
   }
   if (limit === undefined && coverage > smallLimit && coverage <= largeLimit) {
-    return `Select the bottle body volume. APR’s preferred limits are ${smallLimit}% up to 550 mL and ${largeLimit}% for larger bottles.`;
+    return { text: `Select the bottle body volume. APR’s preferred limits are ${smallLimit}% up to 550 mL and ${largeLimit}% for larger bottles.` };
   }
   if (coverage <= (limit ?? smallLimit)) {
-    return limit === undefined ? "Coverage is within APR’s preferred limit for either bottle size."
-      : `Coverage is within APR’s ${limit}% preferred limit.`;
+    return { text: limit === undefined ? "Coverage is within APR’s preferred limit for either bottle size."
+      : `Coverage is within APR’s ${limit}% preferred limit.` };
   }
 
   const exceeded = limit === undefined ? "Coverage exceeds APR’s preferred limit for either bottle size."
     : `Coverage exceeds APR’s ${limit}% preferred limit.`;
-  return nonPetFilms.has(material)
-    ? `${exceeded} APR calls for a near-infrared sorting test (SORT-S-01) and a colour sorting test for clear PET (SORT-S-04).`
-    : `${exceeded} Check APR’s sorting requirements for the specific sleeve film. Crystallizable PET films have separate criteria.`;
+  if (nonPetFilms.has(material)) {
+    return {
+      text: `${exceeded} APR calls for a near-infrared sorting test (SORT-S-01) and a colour sorting test for clear PET (SORT-S-04).`,
+      protocols: aprSortingProtocols,
+    };
+  }
+  return { text: `${exceeded} Check APR’s sorting requirements for the specific sleeve film. Crystallizable PET films have separate criteria.` };
+}
+
+export function sleeveFloatGuidance(floatResult: SleeveDetails["floatResult"]): AprFinding {
+  return aprFloatFindings[floatResult ?? "untested"];
 }
 
 export function recyClassSortingGuidance({ recyClassCoverage, bottleSize }: SleeveDetails) {

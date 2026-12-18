@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 async function tabTo(page: Page, target: Locator) {
@@ -65,11 +66,14 @@ test("shares the PET sleeve checks and clears a float result when the film chang
   const volume = checks.getByRole("combobox", { name: "Bottle body volume" });
   const floatTest = checks.getByRole("combobox", { name: "Float test in water" });
   const share = page.getByRole("button", { name: "Copy redesign link" });
+  const downloadReview = page.getByRole("button", { name: "Download review" });
 
   await recyClassCoverage.fill("101");
   await expect(recyClassCoverage).toHaveAttribute("aria-invalid", "true");
   await share.click();
   await expect(page.getByText("Enter sleeve coverage from 0 to 100% before sharing.")).toBeVisible();
+  await downloadReview.click();
+  await expect(page.getByText("Enter sleeve coverage from 0 to 100% before downloading the review.")).toBeVisible();
   await recyClassCoverage.fill("52");
   await expect(recyClass).toContainText("Select whether the bottle is above 500 mL");
   await expect(recyClass).toContainText("lists PETG sleeves as incompatible");
@@ -100,6 +104,29 @@ test("shares the PET sleeve checks and clears a float result when the film chang
   await expect(apr).toContainText("PET-CG-02");
   await expect(recyClass).toContainText("within RecyClass’s 70% guideline");
   await expect(recyClass).toContainText("denser than 1 g/cm³ as incompatible");
+
+  const pending = page.waitForEvent("download");
+  await downloadReview.click();
+  const download = await pending;
+  expect(download.suggestedFilename()).toBe("packgrade-demo-water-redesign-review.html");
+  const review = await page.context().newPage();
+  await review.setContent(await readFile(await download.path(), "utf8"));
+  await expect(review.getByRole("heading", { name: "Sparkling water redesign review" })).toBeVisible();
+  await expect(review.getByRole("row", { name: "Redesign B 89.4%" })).toBeVisible();
+  await expect(review.getByText("65%", { exact: true })).toBeVisible();
+  await expect(review.getByText("52%", { exact: true })).toBeVisible();
+  await expect(review.getByText("Over 500 mL, up to 550 mL", { exact: true })).toBeVisible();
+  await expect(review.getByText("Sinks", { exact: true })).toBeVisible();
+  await expect(review.getByText("Coverage is within RecyClass’s 70% guideline.")).toBeVisible();
+  for (const [label, href] of [
+    ["SORT-S-01 near-infrared sorting", /SORT-S-01-NIR\.pdf$/],
+    ["SORT-S-04 colour sorting for clear PET", /SORT-S-04-Color\.pdf$/],
+    ["PET-CG-02 compatibility for clear PET", /PET-CG-02_rev8\.pdf$/],
+    ["Sorting Evaluation Protocol (PDF)", /SEP-01-V3\.0\.pdf$/],
+  ] as const) {
+    await expect(review.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href);
+  }
+  await review.close();
 });
 
 test("distinguishes missing packaging, unknown barcodes and upstream outages", async ({ page, request }) => {

@@ -1,4 +1,4 @@
-import { gradePack, type GradedPart, type Pack, type PackagingPart } from "./engine/grade";
+import { gradePack, type GradeReport, type GradedPart, type Pack, type PackagingPart } from "./engine/grade";
 import { materialRules } from "./engine/materials";
 import { materialTaxonomy, shapeTaxonomy } from "./engine/taxonomy";
 import { positiveNumber } from "./engine/weights";
@@ -105,6 +105,23 @@ function readParts(value: unknown): PackagingPart[] | null {
   return parts;
 }
 
+export function redesignInputError(design: Pack, report: GradeReport, action: "sharing" | "downloading the review") {
+  const sleeveIndexes = petSleeveIndexes(report);
+  for (const { index } of report.parts) {
+    const part = design.parts[index];
+    const count = positiveNumber(part.number_of_units ?? 1);
+    const weight = weightInput(part);
+    if (!Number.isSafeInteger(count) || (weight !== undefined && weight !== "" && positiveNumber(weight) === undefined)) {
+      return `Enter valid counts and weights before ${action}.`;
+    }
+    const { coverage, recyClassCoverage } = part.sleeve ?? {};
+    if (sleeveIndexes.has(index) && [coverage, recyClassCoverage].some((value) => value !== undefined && sleeveCoverage(value) === undefined)) {
+      return `Enter sleeve coverage from 0 to 100% before ${action}.`;
+    }
+  }
+  return null;
+}
+
 export function createRedesignHash({ product, original, design }: SharedRedesign): { hash: string } | { error: string } {
   if (!parsePackCode(product.code) || !product.name.trim()) return { error: "This product cannot be shared." };
 
@@ -115,19 +132,8 @@ export function createRedesignHash({ product, original, design }: SharedRedesign
     return { error: "A shareable redesign needs scored packaging parts." };
   }
 
-  const sleeveIndexes = petSleeveIndexes(after);
-  for (const { index } of after.parts) {
-    const part = design.parts[index];
-    const count = positiveNumber(part.number_of_units ?? 1);
-    const weight = weightInput(part);
-    if (!Number.isSafeInteger(count) || (weight !== undefined && weight !== "" && positiveNumber(weight) === undefined)) {
-      return { error: "Enter valid counts and weights before sharing." };
-    }
-    const { coverage, recyClassCoverage } = part.sleeve ?? {};
-    if (sleeveIndexes.has(index) && [coverage, recyClassCoverage].some((value) => value !== undefined && sleeveCoverage(value) === undefined)) {
-      return { error: "Enter sleeve coverage from 0 to 100% before sharing." };
-    }
-  }
+  const error = redesignInputError(design, after, "sharing");
+  if (error) return { error };
 
   if (!Number.isFinite(before.score) || !Number.isFinite(after.score)) {
     return { error: "The packaging weights are too large to share." };
@@ -138,7 +144,7 @@ export function createRedesignHash({ product, original, design }: SharedRedesign
     v: 1, code: product.code, name: product.name, quantity: original.quantity ?? null,
     complete: original.complete === true,
     original: saveParts(original, before.parts, true),
-    design: saveParts(design, after.parts, false, sleeveIndexes),
+    design: saveParts(design, after.parts, false, petSleeveIndexes(after)),
   }));
   if (bytes.length > maxLinkData * 3 / 4) return { error: "This redesign is too large to share as a link." };
 

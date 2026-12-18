@@ -39,6 +39,8 @@ For sleeves on PET bottles, enter the bottle body volume and the finished sleeve
 
 Use **Copy redesign link** in a simulator to share the original pack and the modified parts. The link includes the packaged inputs, so the saved redesign opens without a fresh product lookup.
 
+Use **Download review** to save a printable HTML file with the original and redesigned grades and parts. For PET bottle sleeves, the review includes the recorded measurements, both guides’ findings and links to the test protocols.
+
 Open `/audit` and enter one barcode or demo code per line. Add a comma or tab followed by yearly units to estimate annual non-recyclable packaging. The audit checks up to 50 codes in order and exports CSV. Only barcodes are sent to the server. The demo catalogue uses illustrative sales volumes.
 
 The audit page waits at least five seconds between live requests in the same audit and honours any longer delay requested by Open Food Facts. It retries a throttled barcode once and pauses if the limit persists. Choose **Resume audit** to continue from the first unfinished barcode after stopping or reopening a saved partial audit. Saving a partial audit also records any active cooldown. After resuming a saved audit, use **Save audit** to keep the additional results as a new saved audit. You can export the checked rows at any time after stopping.

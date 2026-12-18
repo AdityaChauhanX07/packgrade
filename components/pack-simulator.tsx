@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { downloadText } from "../lib/download";
 import { applySwaps, holdEstimatedWeights, type PartSwap } from "../lib/engine/fixes";
 import { gradePack, type GradeReport, type Pack, type PackagingPart } from "../lib/engine/grade";
 import { materialRules } from "../lib/engine/materials";
 import { materialTaxonomy, shapeTaxonomy } from "../lib/engine/taxonomy";
 import { positiveNumber } from "../lib/engine/weights";
-import { createRedesignHash, weightInput, type RedesignProduct } from "../lib/redesign";
+import { redesignReviewHtml } from "../lib/redesign-review";
+import { createRedesignHash, redesignInputError, weightInput, type RedesignProduct } from "../lib/redesign";
 import { petSleeveIndexes } from "../lib/sleeve-guidance";
 import materials from "../lib/taxonomy/materials.json";
 import shapes from "../lib/taxonomy/shapes.json";
@@ -26,7 +28,7 @@ type Props = {
   initialDesign?: Pack;
 };
 
-type ShareNotice = { message: string; link?: string };
+type Notice = { message: string; link?: string };
 
 function clearOutdatedSleeveDetails(previous: PackagingPart, part: PackagingPart) {
   if (!part.sleeve || previous === part) return part;
@@ -40,13 +42,13 @@ function clearOutdatedSleeveDetails(previous: PackagingPart, part: PackagingPart
 export function PackSimulator({ product, pack, original, dropIns, initialDesign }: Props) {
   const startDesign = () => initialDesign ?? holdEstimatedWeights(pack, original.parts);
   const [design, setDesign] = useState(startDesign);
-  const [shareNotice, setShareNotice] = useState<ShareNotice | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const revised = gradePack(design);
   const byIndex = new Map(revised.parts.map((part) => [part.index, part]));
   const sleeveIndexes = petSleeveIndexes(revised);
 
   function update(index: number, patch: Partial<PackagingPart>) {
-    setShareNotice(null);
+    setNotice(null);
     setDesign((current) => ({
       ...current,
       parts: current.parts.map((part, row) => row === index ? clearOutdatedSleeveDetails(part, { ...part, ...patch }) : part),
@@ -54,7 +56,7 @@ export function PackSimulator({ product, pack, original, dropIns, initialDesign 
   }
 
   function applySuggestedFixes() {
-    setShareNotice(null);
+    setNotice(null);
     setDesign((current) => {
       const swapped = applySwaps(current, dropIns);
       const parts = swapped.parts.map((part, index) => clearOutdatedSleeveDetails(current.parts[index], part));
@@ -65,7 +67,7 @@ export function PackSimulator({ product, pack, original, dropIns, initialDesign 
   async function share() {
     const linkData = createRedesignHash({ product, original: pack, design });
     if ("error" in linkData) {
-      setShareNotice({ message: linkData.error });
+      setNotice({ message: linkData.error });
       return;
     }
 
@@ -73,10 +75,24 @@ export function PackSimulator({ product, pack, original, dropIns, initialDesign 
     url.hash = linkData.hash;
     try {
       await navigator.clipboard.writeText(url.href);
-      setShareNotice({ message: "Redesign link copied." });
+      setNotice({ message: "Redesign link copied." });
     } catch {
-      setShareNotice({ message: "Select and copy this redesign link.", link: url.href });
+      setNotice({ message: "Select and copy this redesign link.", link: url.href });
     }
+  }
+
+  function downloadReview() {
+    const error = redesignInputError(design, revised, "downloading the review");
+    if (error) {
+      setNotice({ message: error });
+      return;
+    }
+    if (!Number.isFinite(original.score) || !Number.isFinite(revised.score)) {
+      setNotice({ message: "The review needs estimates for the original and redesigned packs." });
+      return;
+    }
+    downloadText(`packgrade-${product.code}-redesign-review.html`, redesignReviewHtml({ product, design, original, revised }), "text/html;charset=utf-8");
+    setNotice(null);
   }
 
   return (
@@ -109,18 +125,19 @@ export function PackSimulator({ product, pack, original, dropIns, initialDesign 
           </button>
         )}
         <button type="button" className="tool-button secondary" onClick={() => {
-          setShareNotice(null);
+          setNotice(null);
           setDesign(startDesign());
         }}>
           {initialDesign ? "Reset to shared design" : "Reset"}
         </button>
         <button type="button" className="tool-button secondary" onClick={share}>Copy redesign link</button>
+        <button type="button" className="tool-button secondary" onClick={downloadReview}>Download review</button>
       </div>
-      {shareNotice && (
+      {notice && (
         <div className="simulator-share">
-          <p role="status">{shareNotice.message}</p>
-          {shareNotice.link && (
-            <input type="url" aria-label="Redesign link" readOnly value={shareNotice.link}
+          <p role="status">{notice.message}</p>
+          {notice.link && (
+            <input type="url" aria-label="Redesign link" readOnly value={notice.link}
               onFocus={(event) => event.currentTarget.select()} />
           )}
         </div>

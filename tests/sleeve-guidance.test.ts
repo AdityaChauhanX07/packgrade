@@ -11,11 +11,11 @@ it.each([
   [65, undefined, "Select the bottle body volume"],
   [76, undefined, "SORT-S-01"],
 ] as const)("checks APR sorting at %s%% and bottle size %s", (coverage, bottleSize, guidance) => {
-  expect(sleeveSortingGuidance({ coverage, bottleSize }, "pp")).toContain(guidance);
+  expect(sleeveSortingGuidance({ coverage, bottleSize }, "pp").text).toContain(guidance);
 });
 
 it("refers high-coverage PET labels to the film-specific criteria", () => {
-  expect(sleeveSortingGuidance({ coverage: 76 }, "clearPet")).toContain("Crystallizable PET films have separate criteria");
+  expect(sleeveSortingGuidance({ coverage: 76 }, "clearPet").text).toContain("Crystallizable PET films have separate criteria");
 });
 
 it.each([

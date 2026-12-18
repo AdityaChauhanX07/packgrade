@@ -2,13 +2,8 @@ import { useId } from "react";
 import type { Material } from "../lib/engine/materials";
 import {
   isSleeveBottleSize, recyClassSleeveGuidance, recyClassSortingGuidance, sleeveBottleSizes,
-  sleeveCoverage, sleeveSortingGuidance, type SleeveDetails,
+  sleeveCoverage, sleeveFloatGuidance, sleeveSortingGuidance, sleeveSources, type SleeveDetails,
 } from "../lib/sleeve-guidance";
-
-const floatGuidance = {
-  floats: "A floating sleeve can separate from PET flakes. APR also evaluates its film, ink and adhesive.",
-  sinks: "APR calls for compatibility testing (PET-CG-02) for sinking film labels.",
-};
 
 type Props = {
   details: SleeveDetails;
@@ -61,11 +56,11 @@ export function SleeveCheck({ details, material, onChange }: Props) {
           <small id={`${id}-apr-basis`}>Sleeve area as a share of the bottle’s side wall and shoulder.</small>
           <ul className="method-list" aria-live="polite">
             <li id={`${id}-apr-coverage`}>
-              {invalidAprCoverage ? "Enter a coverage percentage from 0 to 100." : sleeveSortingGuidance(details, material)}
+              {invalidAprCoverage ? "Enter a coverage percentage from 0 to 100." : sleeveSortingGuidance(details, material).text}
             </li>
-            <li>{details.floatResult ? floatGuidance[details.floatResult] : "Float-test the finished sleeve, including ink and any adhesive."}</li>
+            <li>{sleeveFloatGuidance(details.floatResult).text}</li>
           </ul>
-          <p className="sleeve-source"><a href="https://plasticsrecycling.org/apr-design-hub/apr-design-guide/pet-rigid/#surface-area-coverage">APR PET label guidance</a></p>
+          <p className="sleeve-source"><a href={sleeveSources.apr.url}>{sleeveSources.apr.label}</a></p>
         </section>
 
         <section aria-labelledby={`${id}-recyclass`}>
@@ -84,8 +79,8 @@ export function SleeveCheck({ details, material, onChange }: Props) {
             <li>{recyClassSleeveGuidance(material, details.floatResult)}</li>
           </ul>
           <p className="sleeve-source">
-            <a href="https://recyclass.eu/wp-content/uploads/2026/04/RecyClass-DfR-Guidelines-Transparent-clear-light-blue-PET-bottles.pdf">RecyClass PET bottle guidance (PDF)</a>{" · "}
-            <a href="https://recyclass.eu/wp-content/uploads/2026/03/SEP-01-V3.0.pdf">Sorting Evaluation Protocol (PDF)</a>
+            <a href={sleeveSources.recyClass.url}>{sleeveSources.recyClass.label}</a>{" · "}
+            <a href={sleeveSources.recyClassSorting.url}>{sleeveSources.recyClassSorting.label}</a>
           </p>
         </section>
       </div>
