@@ -51,6 +51,8 @@ Use **Upload CSV** to review a file before running it. Use `barcode` and `units_
 
 In a saved audit, choose **Link redesign** next to a product and paste its PackGrade redesign link. The audit shows the test statuses recorded in that link and totals the completed tests across linked products. Each product has one linked redesign per saved audit in the current browser. Choose **Change link** after updating the test records and copying a new redesign link.
 
+Use **Export test checklist** in a saved audit to download the tests from its linked redesigns, with protocol, evidence and redesign links. Tests flagged by the guidance without a record appear as **To review**. Filter the `outstanding` column to **Yes** for follow-ups. Completed tests and their evidence stay in the export, and a redesign with no test entries still has a link row.
+
 Use **What-if packaging fixes** in an audit’s results to preview individual recommendations. Each selection regrades the pack at its original weights. Annual projections cover graded products with yearly units. Older saved audits let you select the saved group of fixes. Rerun one to choose individual parts.
 
 Choose **Save scenario** to keep a named set of fixes with its audit in this browser. The first scenario also saves the audit if needed. Open that audit, then choose an entry from **Saved scenarios** to restore its selections and projections. Removing an audit also removes its scenarios.

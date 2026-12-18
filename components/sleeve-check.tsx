@@ -76,7 +76,7 @@ export function SleeveCheck({ details, material, onChange }: Props) {
           <small id={`${id}-recyclass-basis`}>Share of the bottle surface covered by non-PET decoration.</small>
           <ul className="method-list" aria-live="polite">
             <li id={`${id}-recyclass-coverage`}>
-              {invalidRecyClassCoverage ? "Enter a coverage percentage from 0 to 100." : recyClassSortingGuidance(details)}
+              {invalidRecyClassCoverage ? "Enter a coverage percentage from 0 to 100." : recyClassSortingGuidance(details).text}
             </li>
             <li>{recyClassSleeveGuidance(material, details.floatResult)}</li>
           </ul>

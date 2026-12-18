@@ -20,7 +20,7 @@ export type SleeveDetails = {
 };
 
 export type GuidanceLink = { label: string; url: string };
-type AprFinding = { text: string; protocols?: readonly SleeveProtocol[] };
+type SleeveFinding = { text: string; protocols?: readonly SleeveProtocol[] };
 
 export const sleeveSources = {
   apr: {
@@ -33,7 +33,7 @@ export const sleeveSources = {
   },
 };
 
-const aprFloatFindings: Record<"floats" | "sinks" | "untested", AprFinding> = {
+const aprFloatFindings: Record<"floats" | "sinks" | "untested", SleeveFinding> = {
   floats: { text: "A floating sleeve can separate from PET flakes. APR also evaluates its film, ink and adhesive." },
   sinks: {
     text: "APR calls for compatibility testing (PET-CG-02) for sinking film labels.",
@@ -61,7 +61,7 @@ export function sleeveCoverage(value: SleeveDetails["coverage"]) {
   return Number.isFinite(coverage) && coverage >= 0 && coverage <= 100 ? coverage : undefined;
 }
 
-export function sleeveSortingGuidance(details: SleeveDetails, material: Material): AprFinding {
+export function sleeveSortingGuidance(details: SleeveDetails, material: Material): SleeveFinding {
   const smallLimit = 55;
   const largeLimit = 75;
   const coverage = sleeveCoverage(details.coverage);
@@ -89,7 +89,7 @@ export function sleeveSortingGuidance(details: SleeveDetails, material: Material
   return { text: `${exceeded} Check APR’s sorting requirements for the specific sleeve film. Crystallizable PET films have separate criteria.` };
 }
 
-export function sleeveFloatGuidance(floatResult: SleeveDetails["floatResult"]): AprFinding {
+export function sleeveFloatGuidance(floatResult: SleeveDetails["floatResult"]): SleeveFinding {
   return aprFloatFindings[floatResult ?? "untested"];
 }
 
@@ -102,22 +102,22 @@ export function trackedSleeveProtocols(details: SleeveDetails, material: Materia
   ]);
 }
 
-export function recyClassSortingGuidance({ recyClassCoverage, bottleSize }: SleeveDetails) {
+export function recyClassSortingGuidance({ recyClassCoverage, bottleSize }: SleeveDetails): SleeveFinding {
   const smallLimit = 50;
   const largeLimit = 70;
   const coverage = sleeveCoverage(recyClassCoverage);
   const limits = `RecyClass suggests up to ${smallLimit}% coverage for bottles up to 500 mL and up to ${largeLimit}% for larger bottles.`;
 
-  if (coverage === undefined) return limits;
+  if (coverage === undefined) return { text: limits };
   // Older redesigns may only specify that the bottle is within APR’s 550 mL limit.
   const limit = !bottleSize || bottleSize === "up-to-550" ? undefined
     : bottleSize === "up-to-500" ? smallLimit : largeLimit;
   if (limit === undefined && coverage > smallLimit && coverage <= largeLimit) {
-    return `Select whether the bottle is above 500 mL. ${limits}`;
+    return { text: `Select whether the bottle is above 500 mL. ${limits}` };
   }
   const scope = limit === undefined ? "RecyClass’s guideline for either bottle size" : `RecyClass’s ${limit}% guideline`;
-  return coverage <= (limit ?? smallLimit) ? `Coverage is within ${scope}.`
-    : `Coverage exceeds ${scope}. Review the Sorting Evaluation Protocol.`;
+  return coverage <= (limit ?? smallLimit) ? { text: `Coverage is within ${scope}.` }
+    : { text: `Coverage exceeds ${scope}. Review the Sorting Evaluation Protocol.`, protocols: ["SEP-01"] };
 }
 
 export function recyClassSleeveGuidance(material: Material, floatResult: SleeveDetails["floatResult"]) {

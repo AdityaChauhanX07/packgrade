@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { annualTonnes, type AuditRow } from "../lib/audit";
 import { auditRedesignPrefix, readAuditRedesigns, removeAuditRedesign, storeAuditRedesign, type AuditRedesign } from "../lib/audit-redesigns";
+import { auditTestChecklistCsv } from "../lib/audit-test-checklist";
+import { downloadCsv } from "../lib/csv";
 import type { SavedAudit } from "../lib/saved-audits";
 import { percent } from "./grade-display";
 import { SnapshotDate } from "./snapshot-date";
@@ -97,6 +99,12 @@ export function AuditResultsTable({ rows, volumes, audit }: Props) {
     }
   }
 
+  function exportTestChecklist() {
+    if (!audit) return;
+    const csv = auditTestChecklistCsv(audit, links, window.location.origin);
+    if (csv) downloadCsv("packgrade-catalogue-test-checklist.csv", csv);
+  }
+
   return (
     <>
       {audit && (
@@ -105,6 +113,11 @@ export function AuditResultsTable({ rows, volumes, audit }: Props) {
             {links.size} of {rows.length} products have a linked redesign.
             {totals.recorded > 0 && ` ${totals.completed} of ${totals.recorded} recorded tests completed.`}
           </p>
+          {links.size > 0 && (
+            <div className="tool-actions">
+              <button type="button" className="tool-button secondary" onClick={exportTestChecklist}>Export test checklist</button>
+            </div>
+          )}
           {editing && (
             <form className="audit-save" id="audit-redesign-editor" onSubmit={saveLink}>
               <label htmlFor="audit-redesign-link">Redesign link for {editing.name || editing.code}</label>

@@ -133,6 +133,13 @@ test("keeps redesign links and their test progress with the matching saved audit
 
   await reopenAudit();
   await expect(water).toContainText("1 of 3 recorded tests completed");
+  const exportTests = page.getByRole("button", { name: "Export test checklist", exact: true });
+  const checklist = await downloadCsv(page, exportTests, "packgrade-catalogue-test-checklist.csv");
+  expect(checklist).toContain('"Completed","No","https://plasticsrecycling.org/wp-content/uploads/2024/07/PET-S-05.pdf","https://example.org/test-result"');
+  expect(checklist).toContain('"In progress","Yes"');
+  expect(checklist).toContain('"Planned","Yes"');
+  expect(checklist).toContain(`"${new URL(sharedPath, page.url()).href}"`);
+  expect(checklist).not.toContain("demo-yogurt");
   await openLink.click();
   await expect(page.getByText("Track sleeve tests (3 recorded)")).toBeVisible();
   await reopenAudit();
@@ -147,6 +154,7 @@ test("keeps redesign links and their test progress with the matching saved audit
   await water.getByRole("button", { name: "Change link for Sparkling water" }).click();
   await page.getByRole("button", { name: "Remove link", exact: true }).click();
   await expect(openLink).toHaveCount(0);
+  await expect(exportTests).toHaveCount(0);
   await expect(page.getByText("0 of 2 products have a linked redesign.")).toBeVisible();
 
   await water.getByRole("button", { name: "Link redesign for Sparkling water" }).click();

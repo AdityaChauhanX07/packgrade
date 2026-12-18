@@ -76,7 +76,7 @@ function sleeveSection(part: GradedPart, details: SleeveDetails) {
       </section>
       <section>
         <h4>RecyClass</h4>
-        <ul><li>${escapeHtml(recyClassSortingGuidance(details))}</li><li>${escapeHtml(recyClassSleeveGuidance(part.material, details.floatResult))}</li></ul>
+        <ul><li>${escapeHtml(recyClassSortingGuidance(details).text)}</li><li>${escapeHtml(recyClassSleeveGuidance(part.material, details.floatResult))}</li></ul>
         <ul class="references"><li>${reference(sleeveSources.recyClass)}</li><li>${reference(sleeveProtocols["SEP-01"])}</li></ul>
       </section>
     </div>

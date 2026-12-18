@@ -27,9 +27,9 @@ it.each([
   [50, undefined, "within RecyClass’s guideline for either bottle size"],
   [70.1, undefined, "exceeds RecyClass’s guideline for either bottle size"],
 ] as const)("checks RecyClass sorting at %s%% and bottle size %s", (recyClassCoverage, bottleSize, guidance) => {
-  expect(recyClassSortingGuidance({ recyClassCoverage, bottleSize })).toContain(guidance);
+  expect(recyClassSortingGuidance({ recyClassCoverage, bottleSize }).text).toContain(guidance);
 });
 
 it("asks for an independent RecyClass measurement when only APR coverage is saved", () => {
-  expect(recyClassSortingGuidance({ coverage: 95, bottleSize: "up-to-500" })).toContain("RecyClass suggests up to 50% coverage");
+  expect(recyClassSortingGuidance({ coverage: 95, bottleSize: "up-to-500" }).text).toContain("RecyClass suggests up to 50% coverage");
 });
