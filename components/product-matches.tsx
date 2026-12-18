@@ -1,13 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { compareLimit } from "../lib/compare";
 import type { SearchMatch } from "../lib/search";
 import { GradeBadge, percent } from "./grade-display";
 
 export function ProductMatches({ matches }: { matches: readonly SearchMatch[] }) {
   const [selected, setSelected] = useState<string[]>([]);
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+
+  function select(code: string, checked: boolean) {
+    setSelected((prior) => {
+      if (!checked) return prior.filter((item) => item !== code);
+      return prior.length < compareLimit && !prior.includes(code) ? [...prior, code] : prior;
+    });
+  }
 
   return (
     <form action="/compare" method="get">
@@ -34,10 +43,8 @@ export function ProductMatches({ matches }: { matches: readonly SearchMatch[] })
               </div>
               <label className="search-select">
                 <input type="checkbox" name="code" value={match.code} checked={checked}
-                  disabled={!checked && selected.length >= compareLimit}
-                  onChange={({ target }) => setSelected((prior) => target.checked
-                    ? [...prior, match.code]
-                    : prior.filter((code) => code !== match.code))} />
+                  disabled={!ready || (!checked && selected.length >= compareLimit)}
+                  onChange={(event) => select(match.code, event.currentTarget.checked)} />
                 <span>Compare<span className="check-product-name"> {match.name} ({match.code})</span></span>
               </label>
             </li>
