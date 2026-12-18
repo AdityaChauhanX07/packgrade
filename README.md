@@ -12,3 +12,7 @@ npm run dev
 ```
 
 Open `http://localhost:3000`. Run `npm test` for unit tests, `npm run typecheck` for TypeScript, and `npm run build` for a production build.
+
+## Packaging taxonomies
+
+Run `npm run taxonomy` to regenerate the material, shape and recycling tables from the [pinned Open Food Facts source files](data/off-taxonomies/README.md). The generated tables are checked in so a build does not need to fetch them.
