@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { POST } from "../app/api/audit/route";
+import { auditCsv, auditLimit, parseCatalogue, summariseAudit, type AuditRow } from "../lib/audit";
+import { samples } from "../lib/samples";
+
+function request(codes: unknown) {
+  return new Request("http://localhost/api/audit", { method: "POST", body: JSON.stringify({ codes }) });
+}
+
+describe("catalogue input", () => {
+  it("retains leading zeroes and distinguishes blank and zero yearly volumes", () => {
+    expect(parseCatalogue("barcode,units_per_year\r\n 0123456,9000\r\nDEMO-WATER\t0\r\n345678")).toEqual({
+      entries: [
+        { code: "0123456", unitsPerYear: 9000 },
+        { code: "demo-water", unitsPerYear: 0 },
+        { code: "345678", unitsPerYear: null },
+      ],
+    });
+  });
+
+  it.each(["123456,1.5", "123456,-1", "123456,1,000", "123456,9007199254740992"])("rejects %s", (line) => {
+    expect(parseCatalogue(line).error).toBeDefined();
+  });
+
+  it("rejects duplicate and oversized audits", () => {
+    expect(parseCatalogue("demo-cola\nDEMO-COLA").error).toContain("more than once");
+    const codes = Array.from({ length: auditLimit + 1 }, (_, i) => String(100000 + i)).join("\n");
+    expect(parseCatalogue(codes).error).toContain(String(auditLimit));
+  });
+});
+
+describe("catalogue results", () => {
+  it("streams all demo grades and estimates annual mass from supplied volumes", async () => {
+    const response = await POST(request(samples.map(({ code }) => code)));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toMatch(/ndjson/);
+    const rows: AuditRow[] = (await response.text()).trim().split("\n").map((line) => JSON.parse(line));
+    expect(rows.map(({ code }) => code)).toEqual(samples.map(({ code }) => code));
+
+    const volumes = new Map([["demo-water", 100_000], ["demo-cola", 0]]);
+    const summary = summariseAudit(rows, volumes);
+    expect(summary).toMatchObject({ grades: { A: 2, B: 0, C: 1, D: 1, E: 3 }, graded: 7, belowC: 4, withVolumes: 2 });
+    expect(summary.beforeTonnes).toBeCloseTo(0.54);
+    expect(summary.afterTonnes).toBeCloseTo(0.26);
+  });
+
+  it.each([{ codes: [] }, { codes: ["demo-water", "DEMO-WATER"] }, { codes: ["bad-code"] }, { codes: [123456] }])(
+    "rejects invalid API batch $codes", async ({ codes }) => {
+      expect((await POST(request(codes))).status).toBe(400);
+    },
+  );
+
+  it("exports escaped product names and retains a zero volume", () => {
+    const rows: AuditRow[] = [{ code: "0123456", name: '=1+"Test"', status: "graded", grade: "D",
+      score: 60, beforeGrams: 10, afterGrams: 5 }];
+    const volumes = new Map([["0123456", 0]]);
+    const csv = auditCsv(rows, volumes);
+    const expected = '"0123456","\'=1+""Test""","graded",0,"D",60,10,5,0,0,';
+    expect(csv).toContain(expected);
+  });
+});

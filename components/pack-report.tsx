@@ -143,7 +143,7 @@ export function PackReport({ entry }: { entry: PackLookup }) {
           </ul>
         </section>
       )}
-      <PackSimulator pack={pack} original={before} dropIns={dropIns} />
+      <PackSimulator key={code} pack={pack} original={before} dropIns={dropIns} />
     </>
   );
 }

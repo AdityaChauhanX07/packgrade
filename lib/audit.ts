@@ -1,0 +1,89 @@
+import { gradeBands, type Grade } from "./engine/grade";
+import { parseBarcode } from "./off/barcode";
+import { findSample } from "./samples";
+
+export const auditLimit = 20;
+
+export type AuditInput = { code: string; unitsPerYear: number | null };
+export type AuditRow =
+  | { code: string; name: string; status: "graded"; grade: Grade; score: number; beforeGrams: number; afterGrams: number }
+  | { code: string; name?: string; status: "no-data" | "not-found" | "unavailable"; message: string };
+
+export function parseAuditCode(value: string) {
+  const code = value.trim().toLowerCase();
+  return findSample(code)?.code ?? parseBarcode(code);
+}
+
+export function parseCatalogue(source: string): { entries: AuditInput[]; error?: never } | { error: string; entries?: never } {
+  const entries: AuditInput[] = [];
+  const seen = new Set<string>();
+
+  for (const [index, line] of source.split(/\r?\n/).entries()) {
+    if (!line.trim()) continue;
+    const [barcode, units, ...extra] = line.split(/[,\t]/).map((cell) => cell.trim());
+    if (entries.length === 0 && barcode.toLowerCase() === "barcode" && units?.toLowerCase() === "units_per_year") continue;
+
+    const code = parseAuditCode(barcode);
+    if (!code || extra.length) return { error: `Line ${index + 1} needs a barcode or demo code and optional yearly units.` };
+    if (seen.has(code)) return { error: `Barcode ${code} appears more than once.` };
+
+    const unitsPerYear = units ? Number(units) : null;
+    if (unitsPerYear !== null && (!/^\d+$/.test(units) || !Number.isSafeInteger(unitsPerYear))) {
+      return { error: `Line ${index + 1} needs a whole number of yearly units, zero or more.` };
+    }
+
+    entries.push({ code, unitsPerYear });
+    seen.add(code);
+    if (entries.length > auditLimit) return { error: `Enter up to ${auditLimit} barcodes per audit.` };
+  }
+
+  return entries.length ? { entries } : { error: "Enter at least one barcode." };
+}
+
+export function annualTonnes(grams: number, unitsPerYear: number | null | undefined) {
+  return unitsPerYear == null ? null : grams * unitsPerYear / 1_000_000;
+}
+
+export function summariseAudit(rows: readonly AuditRow[], units: ReadonlyMap<string, number | null>) {
+  const grades = { A: 0, B: 0, C: 0, D: 0, E: 0 };
+  let graded = 0;
+  let belowC = 0;
+  let withVolumes = 0;
+  let beforeTonnes = 0;
+  let afterTonnes = 0;
+
+  for (const row of rows) {
+    if (row.status !== "graded") continue;
+    grades[row.grade]++;
+    graded++;
+    if (row.score < gradeBands[2].minimum) belowC++;
+    const volume = units.get(row.code);
+    if (volume == null) continue;
+    withVolumes++;
+    beforeTonnes += annualTonnes(row.beforeGrams, volume) ?? 0;
+    afterTonnes += annualTonnes(row.afterGrams, volume) ?? 0;
+  }
+  return { grades, graded, belowC, withVolumes, beforeTonnes, afterTonnes };
+}
+
+function csvCell(value: string | number | null) {
+  if (value === null) return "";
+  if (typeof value === "number") return String(value);
+  const safe = /^\s*[=+@-]/.test(value) ? "'" + value : value;
+  return '"' + safe.replaceAll('"', '""') + '"';
+}
+
+export function auditCsv(rows: readonly AuditRow[], units: ReadonlyMap<string, number | null>) {
+  const records = rows.map((row) => {
+    const volume = units.get(row.code) ?? null;
+    return row.status === "graded" ? [
+      row.code, row.name, row.status, volume, row.grade, row.score, row.beforeGrams, row.afterGrams,
+      annualTonnes(row.beforeGrams, volume), annualTonnes(row.afterGrams, volume), null,
+    ] : [row.code, row.name ?? null, row.status, volume, null, null, null, null, null, null, row.message];
+  });
+  const header = [
+    "barcode", "product", "status", "units_per_year", "grade", "recyclable_share_percent",
+    "non_recyclable_g_per_pack", "non_recyclable_g_after_drop_ins", "tonnes_per_year", "tonnes_after_drop_ins", "note",
+  ];
+  return [header, ...records].map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}

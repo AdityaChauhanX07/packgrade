@@ -622,3 +622,69 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.masthead {
+  flex-wrap: wrap;
+}
+
+.site-nav [aria-current="page"] {
+  font-weight: 600;
+}
+
+.audit-form {
+  max-width: 40rem;
+}
+
+.audit-form label {
+  font-weight: 600;
+}
+
+.audit-form p {
+  margin: 0.45rem 0;
+  max-width: 62ch;
+  font-size: 1rem;
+}
+
+.audit-form textarea {
+  display: block;
+  width: 100%;
+  min-height: 9rem;
+  resize: vertical;
+  margin-top: 0.65rem;
+  padding: 0.65rem;
+  border: 1px dashed var(--accent);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem / 1.5 Barlow, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-mix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.1rem;
+  padding: 0;
+  margin-block: 1.25rem;
+  list-style: none;
+}
+
+.audit-mix li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.audit-table {
+  min-width: 36rem;
+}
+
+.audit-table tbody th {
+  width: 38%;
+}

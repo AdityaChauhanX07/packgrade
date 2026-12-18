@@ -1,3 +1,4 @@
+import { SiteHeader } from "../components/site-header";
 import Link from "next/link";
 import { BarcodeForm } from "../components/barcode-form";
 import { GradeBadge, percent } from "../components/grade-display";
@@ -7,10 +8,7 @@ import { samples } from "../lib/samples";
 export default function Home() {
   return (
     <main className="spec-sheet">
-      <header className="masthead">
-        <span className="wordmark">PackGrade</span>
-        <Link href="#demo-packs">Demo packs</Link>
-      </header>
+      <SiteHeader />
       <div className="intro">
         <h1>What makes a pack hard to recycle?</h1>
         <p>

@@ -28,3 +28,13 @@ Set `OFF_USER_AGENT` in `.env.local` or in your deployment's server environment.
 Enter a 6–14 digit barcode on the home page or call `GET /api/product/<barcode>`. The same endpoint accepts demo codes such as `demo-water`. A product found without packaging data returns its details with an empty parts list and no grade.
 
 The server spaces uncached requests five seconds apart and honours upstream retry windows. It caches products for 24 hours and missing barcodes for five minutes. These limits and caches are per running server process. Use a shared limiter and cache before scaling across processes behind a single outbound IP.
+
+## Simulator and catalogue audit
+
+Every graded report includes a simulator for changing shape, material, count and weight. Suggested drop-ins keep the original effective weights so the comparison isolates material changes.
+
+Open `/audit` and enter one barcode or demo code per line. Add a comma or tab followed by yearly units to estimate annual non-recyclable packaging. The audit checks up to 20 codes in order, streams results from `POST /api/audit` and exports CSV. Only barcodes are sent to the server. The demo catalogue uses illustrative sales volumes.
+
+## Deployment
+
+Import the repository into a Next.js host with Node.js 24, or run `npm ci`, `npm run build` and `npm start` on a Node server. Set `OFF_USER_AGENT` and allow HTTPS requests to `world.openfoodfacts.org`. Keep streaming enabled for the audit endpoint and allow up to 180 seconds for a full uncached batch.

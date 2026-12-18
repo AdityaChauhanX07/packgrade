@@ -1,3 +1,4 @@
+import { SiteHeader } from "../../../components/site-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -31,10 +32,7 @@ export default async function ProductReport({ params }: Props) {
     if (!isLookupError(error)) throw error;
     return (
       <main className="spec-sheet">
-        <header className="masthead">
-          <Link className="wordmark" href="/">PackGrade</Link>
-          <Link href="/#demo-packs">All demo packs</Link>
-        </header>
+        <SiteHeader />
         <section className="report-title lookup-state">
           <p className="spec-label">Barcode {barcode}</p>
           <h1>Lookup unavailable</h1>
@@ -50,10 +48,7 @@ export default async function ProductReport({ params }: Props) {
 
   return (
     <main className="spec-sheet">
-      <header className="masthead">
-        <Link className="wordmark" href="/">PackGrade</Link>
-        <Link href="/#demo-packs">All demo packs</Link>
-      </header>
+      <SiteHeader />
       <PackReport entry={entry} />
       <footer>
         {entry.source === "demo" ? (
