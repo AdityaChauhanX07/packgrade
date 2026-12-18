@@ -15,7 +15,11 @@ export function auditScenarios(rows: readonly AuditRow[], units: ReadonlyMap<str
   return rows.flatMap((row) => {
     if (row.status !== "graded" || !row.changes.length) return [];
     const plan = usablePlan(row.fixPlan) ? row.fixPlan : null;
-    const options = plan ? plan.swaps.map(({ partIndex, label }) => ({ key: `${row.code}:${partIndex}`, label, partIndex }))
+    const options = plan ? plan.swaps.map(({ partIndex, label }) => ({
+      key: `${row.code}:${partIndex}`,
+      label: plan.swaps.some((swap) => swap.partIndex !== partIndex && swap.label === label) ? `${label} (part ${partIndex + 1})` : label,
+      partIndex,
+    }))
       : [{ key: `${row.code}:all`, label: "Apply saved fixes", partIndex: null }];
     const volume = units.get(row.code) ?? null;
     const potential = annualTonnes(row.beforeGrams - row.afterGrams, volume);
@@ -33,4 +37,44 @@ export function projectAudit(scenarios: readonly AuditScenario[], selected: Read
     const wasteGrams = report ? Math.max(0, report.totalGrams - report.recyclableGrams) : row.afterGrams;
     return [{ code: row.code, grade: report?.grade ?? null, wasteGrams, avoidedTonnes: annualTonnes(row.beforeGrams - wasteGrams, volume) }];
   });
+}
+
+export function summariseProjection(projections: ReturnType<typeof projectAudit>) {
+  let avoidedTonnes = 0;
+  let missingVolumes = 0;
+  for (const projection of projections) {
+    if (projection.avoidedTonnes === null) missingVolumes++;
+    else avoidedTonnes += projection.avoidedTonnes;
+  }
+  return { avoidedTonnes, missingVolumes };
+}
+
+export function compareAuditScenarios(scenarios: readonly AuditScenario[], firstFixes: readonly string[], secondFixes: readonly string[]) {
+  const available = new Set(scenarios.flatMap(({ options }) => options.map(({ key }) => key)));
+
+  function withProjection(fixes: readonly string[]) {
+    const unique = new Set(fixes);
+    const selected = new Set([...unique].filter((key) => available.has(key)));
+    return {
+      selected,
+      unavailable: unique.size - selected.size,
+      ...summariseProjection(projectAudit(scenarios, selected)),
+    };
+  }
+
+  const first = withProjection(firstFixes);
+  const second = withProjection(secondFixes);
+  const differences = scenarios.flatMap(({ row, options }) => {
+    const firstOnly: string[] = [];
+    const secondOnly: string[] = [];
+    for (const { key, label, partIndex } of options) {
+      const inFirst = first.selected.has(key);
+      const inSecond = second.selected.has(key);
+      if (inFirst === inSecond) continue;
+      const changes = inFirst ? firstOnly : secondOnly;
+      changes.push(partIndex === null ? row.changes.join(", ") : label);
+    }
+    return firstOnly.length || secondOnly.length ? [{ code: row.code, name: row.name, firstOnly, secondOnly }] : [];
+  });
+  return { first, second, differences };
 }

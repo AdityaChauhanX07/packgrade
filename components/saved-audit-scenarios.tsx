@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import type { AuditScenario } from "../lib/audit-scenario";
 import { readSavedScenarios, scenarioPrefix, storeScenario, type SavedAudit, type SavedScenario } from "../lib/saved-audits";
+import { ScenarioComparison } from "./scenario-comparison";
 
 const savedDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "medium" });
 
@@ -9,11 +11,13 @@ type Props = {
   audit?: SavedAudit;
   ensureAudit: () => SavedAudit;
   selected: ReadonlySet<string>;
-  available: readonly string[];
+  products: readonly AuditScenario[];
+  beforeTonnes: number;
+  hasVolumes: boolean;
   onOpen: (fixes: ReadonlySet<string>) => void;
 };
 
-export function SavedAuditScenarios({ audit, ensureAudit, selected, available, onOpen }: Props) {
+export function SavedAuditScenarios({ audit, ensureAudit, selected, products, beforeTonnes, hasVolumes, onOpen }: Props) {
   const [name, setName] = useState("");
   const [saved, setSaved] = useState<SavedScenario[]>([]);
   const [notice, setNotice] = useState("");
@@ -54,7 +58,7 @@ export function SavedAuditScenarios({ audit, ensureAudit, selected, available, o
   }
 
   function open(scenario: SavedScenario) {
-    const choices = new Set(available);
+    const choices = new Set(products.flatMap(({ options }) => options.map(({ key }) => key)));
     const fixes = new Set(scenario.fixes.filter((fix) => choices.has(fix)));
     onOpen(fixes);
     setName("");
@@ -107,6 +111,9 @@ export function SavedAuditScenarios({ audit, ensureAudit, selected, available, o
             ))}
           </ul>
         </details>
+      )}
+      {audit && saved.length >= 2 && (
+        <ScenarioComparison saved={saved} products={products} beforeTonnes={beforeTonnes} hasVolumes={hasVolumes} />
       )}
     </>
   );

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { POST } from "../app/api/audit/route";
 import { auditCsv, auditLimit, parseCatalogue, summariseAudit, type AuditRow } from "../lib/audit";
-import { auditScenarios, projectAudit } from "../lib/audit-scenario";
+import { auditScenarios, compareAuditScenarios, projectAudit } from "../lib/audit-scenario";
 import { holdEstimatedWeights, planFixes } from "../lib/engine/fixes";
 import { samples } from "../lib/samples";
 
@@ -126,5 +126,28 @@ describe("audit what-if projections", () => {
     expect(scenarios[0].options).toEqual([{ key: "demo-yogurt:all", label: "Apply saved fixes", partIndex: null }]);
     expect(projectAudit(scenarios, selected)).toEqual([{ code: row.code, grade: null, wasteGrams: 3, avoidedTonnes: null }]);
     expect(projectAudit(auditScenarios([row], new Map([[row.code, 0]])), selected)[0].avoidedTonnes).toBe(0);
+    expect(compareAuditScenarios(scenarios, [...selected], []).differences).toEqual([
+      { code: row.code, name: row.name, firstOnly: ["PP pot, HDPE closure"], secondOnly: [] },
+    ]);
+  });
+
+  it("compares distinct fixes on one sales baseline and flags unavailable choices", async () => {
+    const response = await POST(request(["demo-yogurt", "demo-water", "demo-chips"]));
+    const rows: AuditRow[] = (await response.text()).trim().split("\n").map((line) => JSON.parse(line));
+    const scenarios = auditScenarios(rows, new Map([["demo-yogurt", 100_000], ["demo-water", 100_000]]));
+    const first = ["demo-yogurt:0", "demo-water:2"];
+    const second = ["demo-yogurt:0", "demo-yogurt:1", "demo-chips:0", "demo-yogurt:99"];
+    const comparison = compareAuditScenarios(scenarios, first, second);
+
+    expect(comparison.first).toMatchObject({ unavailable: 0, missingVolumes: 0 });
+    expect(comparison.first.avoidedTonnes).toBeCloseTo(1.54);
+    expect(comparison.second).toMatchObject({ unavailable: 1, missingVolumes: 1 });
+    expect(comparison.second.avoidedTonnes).toBeCloseTo(1.324);
+    expect(comparison.differences).toEqual([
+      { code: "demo-yogurt", name: "Yogurt", firstOnly: [], secondOnly: ["HDPE closure"] },
+      { code: "demo-water", name: "Sparkling water", firstOnly: ["PP sleeve"], secondOnly: [] },
+      { code: "demo-chips", name: "Potato chips", firstOnly: [], secondOnly: ["Mono-material PP film"] },
+    ]);
+    expect(compareAuditScenarios(scenarios, first, [...first, first[0]]).differences).toEqual([]);
   });
 });

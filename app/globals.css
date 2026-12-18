@@ -802,6 +802,45 @@ footer {
   font-weight: 600;
 }
 
+.scenario-projections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.scenario-projections > section {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rule);
+}
+
+.scenario-projections h4 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.scenario-projections .report-metrics {
+  margin-top: 0.75rem;
+}
+
+.scenario-differences {
+  table-layout: fixed;
+}
+
+.scenario-differences thead th:first-child {
+  width: 30%;
+}
+
+.scenario-differences tbody th {
+  width: auto;
+}
+
+.scenario-differences :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .audit-mix {
   display: flex;
   flex-wrap: wrap;

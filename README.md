@@ -43,6 +43,8 @@ Use **What-if packaging fixes** in an audit’s results to preview individual re
 
 Choose **Save scenario** to keep a named set of fixes with its audit in this browser. The first scenario also saves the audit if needed. Open that audit, then choose an entry from **Saved scenarios** to restore its selections and projections. Removing an audit also removes its scenarios.
 
+Open **Compare saved scenarios** after saving two scenarios with the same audit. The comparison lists fixes unique to each scenario and estimates each outcome with the audit’s original sales volumes. It leaves your current what-if selections in place.
+
 Open **Compare saved audits** after saving at least two. Grades are compared by barcode. The annual waste change uses the packaging and yearly volumes recorded in each audit, for barcodes with a grade and sales volume in both.
 
 Choose **Export comparison CSV** to download one row per barcode with the selected audit names, dates, grades and waste estimates. The matched annual totals and change columns are blank for barcodes outside the annual comparison. When opening the CSV in a spreadsheet, import the barcode column as text to retain leading zeroes.

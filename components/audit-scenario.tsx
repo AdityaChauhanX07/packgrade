@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { AuditRow } from "../lib/audit";
-import { auditScenarios, projectAudit } from "../lib/audit-scenario";
+import { auditScenarios, projectAudit, summariseProjection } from "../lib/audit-scenario";
 import type { SavedAudit } from "../lib/saved-audits";
 import { GradeBadge, grams } from "./grade-display";
 import { SavedAuditScenarios } from "./saved-audit-scenarios";
@@ -28,8 +28,7 @@ export function AuditScenario({ rows, volumes, beforeTonnes, hasVolumes, running
 
   const projections = projectAudit(scenarios, selected);
   const byCode = new Map(projections.map((projection) => [projection.code, projection]));
-  const avoidedTonnes = projections.reduce((total, { avoidedTonnes }) => total + (avoidedTonnes ?? 0), 0);
-  const missingVolumes = projections.filter(({ avoidedTonnes }) => avoidedTonnes === null).length;
+  const { avoidedTonnes, missingVolumes } = summariseProjection(projections);
   const all = scenarios.flatMap(({ options }) => options.map(({ key }) => key));
 
   function choose(key: string, checked: boolean) {
@@ -63,7 +62,8 @@ export function AuditScenario({ rows, volumes, beforeTonnes, hasVolumes, running
         )}
       </div>
       {!running && (
-        <SavedAuditScenarios audit={audit} ensureAudit={ensureAudit} selected={selected} available={all} onOpen={setSelected} />
+        <SavedAuditScenarios audit={audit} ensureAudit={ensureAudit} selected={selected} products={scenarios}
+          beforeTonnes={beforeTonnes} hasVolumes={hasVolumes} onOpen={setSelected} />
       )}
       <ol>
         {scenarios.map(({ row, plan, options, potential }) => {
@@ -80,10 +80,10 @@ export function AuditScenario({ rows, volumes, beforeTonnes, hasVolumes, running
               </div>
               {!plan && <small>{row.changes.join(", ")} · Rerun this audit to choose individual parts.</small>}
               <div className="audit-fix-options" role="group" aria-labelledby={`fixes-${row.code}`}>
-                {options.map(({ key, label, partIndex }) => (
+                {options.map(({ key, label }) => (
                   <label key={key}>
                     <input type="checkbox" checked={selected.has(key)} onChange={(event) => choose(key, event.target.checked)} />
-                    {label}{partIndex !== null && options.some((option) => option.key !== key && option.label === label) && ` (part ${partIndex + 1})`}
+                    {label}
                   </label>
                 ))}
               </div>
