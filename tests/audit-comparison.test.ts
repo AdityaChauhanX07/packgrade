@@ -24,7 +24,9 @@ describe("saved audit comparison", () => {
 
     const comparison = compareAudits(first, second);
     expect(comparison.grades).toEqual({ improved: 1, declined: 1, unchanged: 0 });
-    expect(comparison.annual).toEqual({ matched: 2, before: 1, after: 0.6 });
+    expect(comparison.annual).toMatchObject({ matched: 2, before: 1, after: 0.6, volumeChange: 1 });
+    expect(comparison.annual.packagingChange).toBeCloseTo(-1.4);
+    expect(comparison.annual.volumeChange + comparison.annual.packagingChange).toBeCloseTo(-0.4);
     expect(comparison.products).toMatchObject([
       { code: "123456", change: "declined", tonnesChange: 0 },
       { code: "0123456", change: "improved", tonnesChange: -0.4 },
@@ -55,7 +57,7 @@ describe("saved audit comparison", () => {
 
     const comparison = compareAudits(first, second);
     expect(comparison.grades).toEqual({ improved: 0, declined: 0, unchanged: 1 });
-    expect(comparison.annual).toEqual({ matched: 0, before: 0, after: 0 });
+    expect(comparison.annual).toEqual({ matched: 0, before: 0, after: 0, volumeChange: 0, packagingChange: 0 });
     expect(comparison.products).toMatchObject([
       { code: "222222", change: "unavailable", tonnesChange: null },
       { code: "333333", change: "unchanged", tonnesChange: null },

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { AuditRow } from "../lib/audit";
+import { summariseAudit, type AuditRow } from "../lib/audit";
 import { auditScenarios, projectAudit, summariseProjection } from "../lib/audit-scenario";
 import type { SavedAudit } from "../lib/saved-audits";
 import { GradeBadge, grams } from "./grade-display";
@@ -29,6 +29,8 @@ export function AuditScenario({ rows, volumes, beforeTonnes, hasVolumes, running
   const projections = projectAudit(scenarios, selected);
   const byCode = new Map(projections.map((projection) => [projection.code, projection]));
   const { avoidedTonnes, missingVolumes } = summariseProjection(projections);
+  const noDropIns = rows.filter((row) => row.status === "graded" && !row.changes.length);
+  const unchanged = summariseAudit(noDropIns, volumes);
   const all = scenarios.flatMap(({ options }) => options.map(({ key }) => key));
 
   function choose(key: string, checked: boolean) {
@@ -50,7 +52,8 @@ export function AuditScenario({ rows, volumes, beforeTonnes, hasVolumes, running
         <button type="button" className="tool-button secondary" disabled={!selected.size}
           onClick={() => setSelected(new Set())}>Clear fixes</button>
       </div>
-      <div role="status">
+      <div className="audit-fix-grid">
+      <aside className="audit-fix-summary" role="status">
         {hasVolumes ? (
           <dl className="report-metrics">
             <div><dt>Projected non-recyclable tonnes per year</dt><dd>{tonnes.format(beforeTonnes - avoidedTonnes)}</dd></div>
@@ -60,12 +63,12 @@ export function AuditScenario({ rows, volumes, beforeTonnes, hasVolumes, running
         {hasVolumes && missingVolumes > 0 && (
           <p className="tool-intro">Annual totals exclude {missingVolumes} selected {missingVolumes === 1 ? "product" : "products"} without yearly units.</p>
         )}
-      </div>
-      {!running && (
-        <SavedAuditScenarios audit={audit} ensureAudit={ensureAudit} selected={selected} products={scenarios}
-          beforeTonnes={beforeTonnes} hasVolumes={hasVolumes} onOpen={setSelected} />
-      )}
-      <ol>
+        {noDropIns.length > 0 && <p className="tool-intro">
+          {noDropIns.length} without a suggested drop-in
+          {unchanged.withVolumes > 0 && ` · ${tonnes.format(unchanged.beforeTonnes)} t/year with supplied volumes`}
+        </p>}
+      </aside>
+      <ol className="audit-fix-list">
         {scenarios.map(({ row, plan, options, potential }) => {
           const projection = byCode.get(row.code);
           return (
@@ -97,6 +100,11 @@ export function AuditScenario({ rows, volumes, beforeTonnes, hasVolumes, running
           );
         })}
       </ol>
+      </div>
+      {!running && (
+        <SavedAuditScenarios audit={audit} ensureAudit={ensureAudit} selected={selected} products={scenarios}
+          beforeTonnes={beforeTonnes} hasVolumes={hasVolumes} onOpen={setSelected} />
+      )}
     </section>
   );
 }

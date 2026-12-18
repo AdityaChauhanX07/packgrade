@@ -40,6 +40,7 @@ test("imports an audit, reopens saved fixes and exports tracked progress", async
   await (await pendingFile).setFiles({ name: "catalogue.csv", mimeType: "text/csv",
     buffer: Buffer.from('"barcode","units_per_year"\r\n"demo-yogurt","100000"\r\n"demo-water","0"\r\n') });
   await expect(page.getByText("Loaded 2 barcodes. Run audit to check them.")).toBeVisible();
+  await expect(page.getByText("2 of 50 products entered")).toBeVisible();
   await runAudit.click();
   await expect(page.getByText("2 of 2 products checked. 2 graded.", { exact: true })).toBeVisible();
   expect(requests).toEqual([{ codes: ["demo-yogurt"] }, { codes: ["demo-water"] }]);
@@ -64,7 +65,6 @@ test("imports an audit, reopens saved fixes and exports tracked progress", async
   await saveScenario("Sleeve changes");
 
   await page.reload({ waitUntil: "networkidle" });
-  await page.getByText("Saved audits (1)", { exact: true }).click();
   await page.getByRole("button", { name: "Open Retail catalogue", exact: true }).click();
   await expect(page.getByLabel("Barcode and yearly units")).toHaveValue("demo-yogurt,100000\ndemo-water,0");
   await editor.getByText("Saved scenarios (2)", { exact: true }).click();
@@ -127,7 +127,6 @@ test("keeps redesign links and their test progress with the matching saved audit
 
   async function reopenAudit() {
     await page.goto("/audit", { waitUntil: "networkidle" });
-    await page.getByText("Saved audits (1)", { exact: true }).click();
     await page.getByRole("button", { name: "Open Sleeve review", exact: true }).click();
   }
 
@@ -141,7 +140,8 @@ test("keeps redesign links and their test progress with the matching saved audit
   expect(checklist).toContain(`"${new URL(sharedPath, page.url()).href}"`);
   expect(checklist).not.toContain("demo-yogurt");
   await openLink.click();
-  await expect(page.getByText("Track sleeve tests (3 recorded)")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Test records (3 recorded)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open evidence for PET-S-05" })).toHaveAttribute("href", "https://example.org/test-result");
   await reopenAudit();
   await water.getByRole("button", { name: "Change link for Sparkling water" }).click();
   await expect(url).toHaveValue(sharedPath);
@@ -195,7 +195,6 @@ test("runs and reopens a 50-barcode catalogue without sending a single large bat
   await page.getByLabel("Audit name", { exact: true }).fill("Fifty products");
   await page.getByRole("button", { name: "Save audit", exact: true }).click();
   await page.reload({ waitUntil: "networkidle" });
-  await page.getByText("Saved audits (1)", { exact: true }).click();
   await page.getByRole("button", { name: "Open Fifty products", exact: true }).click();
   await expect(catalogue).toHaveValue(codes.join("\n"));
   const csv = await downloadCsv(page, page.getByRole("button", { name: "Export CSV", exact: true }), "packgrade-audit.csv");
@@ -262,7 +261,6 @@ test("reopens a saved throttled audit and resumes after its recorded cooldown", 
   await page.getByRole("button", { name: "Save audit", exact: true }).click();
   await expect(page.getByText("Saved Partial catalogue in this browser.")).toBeVisible();
   await page.reload({ waitUntil: "networkidle" });
-  await page.getByText("Saved audits (1)", { exact: true }).click();
   const saved = page.getByRole("button", { name: "Open Partial catalogue", exact: true });
   await saved.click();
   await expect(page.getByText("1 of 3 products checked. 0 graded.", { exact: true })).toBeVisible();

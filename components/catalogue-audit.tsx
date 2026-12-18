@@ -60,6 +60,8 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
   const summary = summariseAudit(rows, volumes);
   const savedAudit = savedAudits.find(({ id }) => id === auditId);
   const completed = completedAuditRows(rows);
+  const inputCount = parseCatalogue(input).entries?.length;
+  const hasFixes = rows.some((row) => row.status === "graded" && row.changes.length > 0);
 
   function audit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -190,6 +192,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
 
   return (
     <>
+      <div className="audit-setup-grid">
       <form className="audit-form" onSubmit={audit}>
         <label htmlFor="catalogue">Barcode and yearly units</label>
         <p id="catalogue-hint">
@@ -199,6 +202,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
         <textarea id="catalogue" rows={8} spellCheck={false} autoCapitalize="off" disabled={running || importing}
           aria-describedby={inputError ? "catalogue-hint catalogue-error" : "catalogue-hint"} aria-invalid={Boolean(inputError)}
           value={input} onChange={(e) => editCatalogue(e.target.value)} />
+        {inputCount !== undefined && <p className="audit-count">{inputCount} of {auditLimit} products entered</p>}
         {inputError && <p role="alert" id="catalogue-error" className="barcode-error">{inputError}</p>}
         <p role="status" hidden={!importNotice}>{importNotice}</p>
         {input === demoCatalogue && <p>Demo volumes are illustrative.</p>}
@@ -216,8 +220,9 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
       </form>
 
       {storageError && <p role="status" className="tool-intro">{storageError}</p>}
-      {savedAudits.length > 0 && (
-        <details className="saved-audits">
+      <div id="saved-audits" className="audit-saved-panel">
+      {savedAudits.length > 0 ? (
+        <details className="saved-audits" open>
           <summary>Saved audits ({savedAudits.length})</summary>
           <ul>
             {savedAudits.map((saved) => (
@@ -236,16 +241,24 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
             ))}
           </ul>
         </details>
-      )}
-      {savedAudits.length >= 2 && <AuditComparison audits={savedAudits} />}
+      ) : <section className="saved-audits" aria-label="Saved audits">
+        <h2>Saved audits</h2>
+        <p className="tool-intro">Save an audit to reopen it or compare results in this browser.</p>
+      </section>}
+      </div>
+      </div>
 
       {entries.length > 0 && (
         <section ref={results} tabIndex={-1} className="report-section audit-results" aria-labelledby="audit-results-heading">
-          <h2 id="audit-results-heading">Audit results</h2>
+          <div className="audit-overview-heading">
+            <div><p className="spec-label">Catalogue audit</p><h2 id="audit-results-heading">{savedAudit?.name ?? "Audit results"}</h2></div>
+            {hasFixes && <a className="tool-button secondary" href="#audit-actions-heading">Plan fixes</a>}
+          </div>
           <p className="tool-intro" role="status">
             {completed} of {entries.length} products checked. {summary.graded} graded.
             {running && waiting !== null && ` Waiting ${waiting} ${waiting === 1 ? "second" : "seconds"} before the next live lookup.`}
             {running && waiting === null && completed < entries.length && " Checking the next barcode…"}
+            {running && " Keep this tab open until the audit finishes."}
           </p>
           {notice && <p className="tool-intro" role="alert">{notice}</p>}
           {!running && completed < entries.length && (
@@ -269,8 +282,6 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
                 {gradeBands.map(({ grade }) => <li key={grade}><GradeBadge grade={grade} /><span>{summary.grades[grade]}</span></li>)}
               </ul>
 
-              <AuditScenario key={scenarioId} rows={rows} volumes={volumes} beforeTonnes={summary.beforeTonnes}
-                hasVolumes={summary.withVolumes > 0} running={running} audit={savedAudit} ensureAudit={() => savedAudit ?? saveCurrentAudit()} />
               <form className="audit-save" onSubmit={saveAudit}>
                 <label htmlFor="audit-name">Audit name</label>
                 <div className="tool-actions">
@@ -284,10 +295,17 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
                 <p role="status" className="tool-intro" hidden={!saveNotice}>{saveNotice}</p>
               </form>
               <AuditResultsTable key={savedAudit?.id ?? "working-audit"} rows={rows} volumes={volumes} audit={savedAudit} />
+              <AuditScenario key={scenarioId} rows={rows} volumes={volumes} beforeTonnes={summary.beforeTonnes}
+                hasVolumes={summary.withVolumes > 0} running={running} audit={savedAudit} ensureAudit={() => savedAudit ?? saveCurrentAudit()} />
             </>
           )}
         </section>
       )}
+      {savedAudits.length >= 2 ? <AuditComparison audits={savedAudits} /> :
+        <section className="report-section" id="compare-audits">
+          <h2>Compare audits</h2>
+          <p className="tool-intro">Save two audits to compare their grades and annual packaging estimates.</p>
+        </section>}
     </>
   );
 }

@@ -6,7 +6,6 @@ import type { SavedScenario } from "../lib/saved-audits";
 
 const savedDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "medium" });
 const tonnes = new Intl.NumberFormat("en", { maximumFractionDigits: 4 });
-const signedTonnes = new Intl.NumberFormat("en", { maximumFractionDigits: 4, signDisplay: "exceptZero" });
 
 type Props = {
   saved: readonly SavedScenario[];
@@ -27,6 +26,8 @@ export function ScenarioComparison({ saved, products, beforeTonnes, hasVolumes }
   const options = saved.map(({ id, name, savedAt }) => (
     <option value={id} key={id}>{name} · {savedDate.format(new Date(savedAt))}</option>
   ));
+
+  const difference = comparison ? comparison.second.avoidedTonnes - comparison.first.avoidedTonnes : 0;
 
   return (
     <details className="audit-compare scenario-compare">
@@ -74,12 +75,10 @@ export function ScenarioComparison({ saved, products, beforeTonnes, hasVolumes }
             ))}
           </div>
           {hasVolumes ? (
-            <dl className="report-metrics">
-              <div>
-                <dt>Change in tonnes avoided per year, second versus first</dt>
-                <dd>{signedTonnes.format(comparison.second.avoidedTonnes - comparison.first.avoidedTonnes)}</dd>
-              </div>
-            </dl>
+            <p className="scenario-delta">
+              {Math.abs(difference) < 0.00005 ? "Both scenarios avoid the same estimated tonnes per year."
+                : `${difference > 0 ? second?.name : first?.name} avoids ${tonnes.format(Math.abs(difference))} t/year more than ${difference > 0 ? first?.name : second?.name}.`}
+            </p>
           ) : <p className="tool-intro">Annual projections need yearly units for graded products.</p>}
           {comparison.differences.length > 0 ? (
             <div className="parts-table-wrap" role="region" aria-label="Scenario fix differences" tabIndex={0}>

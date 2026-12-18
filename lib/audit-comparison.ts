@@ -33,7 +33,7 @@ export function compareAudits(baseline: Catalogue, followUp: Catalogue) {
   const before = indexProducts(baseline);
   const after = indexProducts(followUp);
   const grades = { improved: 0, declined: 0, unchanged: 0 };
-  const annual = { matched: 0, before: 0, after: 0 };
+  const annual = { matched: 0, before: 0, after: 0, volumeChange: 0, packagingChange: 0 };
 
   const products = [...new Set([...after.keys(), ...before.keys()])].map((code) => {
     const baseline = before.get(code);
@@ -42,11 +42,17 @@ export function compareAudits(baseline: Catalogue, followUp: Catalogue) {
     if (change === "improved" || change === "declined" || change === "unchanged") grades[change]++;
 
     let tonnesChange = null;
-    if (baseline?.tonnes != null && followUp?.tonnes != null) {
+    if (baseline?.tonnes != null && followUp?.tonnes != null
+      && baseline.row?.status === "graded" && followUp.row?.status === "graded"
+      && baseline.unitsPerYear !== null && followUp.unitsPerYear !== null) {
       annual.matched++;
       annual.before += baseline.tonnes;
       annual.after += followUp.tonnes;
       tonnesChange = followUp.tonnes - baseline.tonnes;
+      // Apply volume first, then compare packaging at the follow-up volume.
+      const weightAtFollowUpVolume = annualTonnes(baseline.row.beforeGrams, followUp.unitsPerYear) ?? 0;
+      annual.volumeChange += weightAtFollowUpVolume - baseline.tonnes;
+      annual.packagingChange += followUp.tonnes - weightAtFollowUpVolume;
     }
     const name = followUp?.row?.name ?? baseline?.row?.name ?? null;
     return { code, name, baseline, followUp, change, tonnesChange };

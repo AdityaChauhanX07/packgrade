@@ -49,7 +49,7 @@ export function AuditComparison({ audits }: { audits: SavedAudit[] }) {
   ));
 
   return (
-    <details className="audit-compare" id="compare-saved-audits">
+    <details className="audit-compare" id="compare-audits" open>
       <summary>Compare saved audits</summary>
       <div className="audit-compare-controls">
         <label>
@@ -87,6 +87,11 @@ export function AuditComparison({ audits }: { audits: SavedAudit[] }) {
                   <div><dt>Follow-up</dt><dd>{tonnes.format(comparison.annual.after)} t/year</dd></div>
                   <div><dt>Change</dt><dd>{signedTonnes.format(comparison.annual.after - comparison.annual.before)} t/year</dd></div>
                 </dl>
+                <dl className="audit-change-breakdown">
+                  <div><dt>Yearly units changed</dt><dd>{signedTonnes.format(comparison.annual.volumeChange)} t/year</dd></div>
+                  <div><dt>Packaging changed</dt><dd>{signedTonnes.format(comparison.annual.packagingChange)} t/year</dd></div>
+                </dl>
+                <p className="tool-intro">Volume changes use the baseline packaging weight. Packaging changes use follow-up yearly units.</p>
                 <p className="tool-intro">
                   Covers {comparison.annual.matched} of {comparison.products.length} barcodes. A barcode needs a grade and yearly units in both audits to count.
                   Estimates use the packaging before suggested changes.

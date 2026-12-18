@@ -7,7 +7,7 @@ import { auditRedesignPrefix, readAuditRedesigns, removeAuditRedesign, storeAudi
 import { auditTestChecklistCsv } from "../lib/audit-test-checklist";
 import { downloadCsv } from "../lib/csv";
 import type { SavedAudit } from "../lib/saved-audits";
-import { percent } from "./grade-display";
+import { GradeBadge, percent } from "./grade-display";
 import { SnapshotDate } from "./snapshot-date";
 
 const tonnes = new Intl.NumberFormat("en", { maximumFractionDigits: 4 });
@@ -49,6 +49,16 @@ export function AuditResultsTable({ rows, volumes, audit }: Props) {
   const totals = [...links.values()].reduce((counts, link) => ({
     recorded: counts.recorded + link.recorded, completed: counts.completed + link.completed,
   }), { recorded: 0, completed: 0 });
+
+  const rankedRows = rows.map((row) => {
+    const volume = volumes.get(row.code);
+    return {
+      row, volume,
+      before: row.status === "graded" ? annualTonnes(row.beforeGrams, volume) : null,
+      after: row.status === "graded" ? annualTonnes(row.afterGrams, volume) : null,
+    };
+  }).sort((first, second) => (second.before ?? -1) - (first.before ?? -1));
+  const maxTonnes = rankedRows[0]?.before ?? 0;
 
   function edit(row: AuditRow, trigger: HTMLButtonElement) {
     fromButton.current = trigger;
@@ -146,10 +156,7 @@ export function AuditResultsTable({ rows, volumes, audit }: Props) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => {
-              const volume = volumes.get(row.code);
-              const before = row.status === "graded" ? annualTonnes(row.beforeGrams, volume) : null;
-              const after = row.status === "graded" ? annualTonnes(row.afterGrams, volume) : null;
+            {rankedRows.map(({ row, volume, before, after }) => {
               const linked = links.get(row.code);
               const pending = linked && testCounts(linked);
               const active = editing?.code === row.code;
@@ -161,7 +168,8 @@ export function AuditResultsTable({ rows, volumes, audit }: Props) {
                     {row.name ? <Link href={`/p/${row.code}`}>{row.name}</Link> : <strong>{row.code}</strong>}
                     {row.name && <small>{row.code}</small>}
                     {row.capturedAt && <small>Snapshot from <SnapshotDate at={row.capturedAt} /></small>}
-                    {row.status !== "graded" && <small>{row.message}</small>}
+                    {row.status !== "graded" && <small>{row.message} <strong>Not counted in annual totals.</strong></small>}
+                    {row.status === "graded" && !row.changes.length && <small className="status-tag no-drop-in">No drop-in suggested</small>}
                   </th>
                   {audit && (
                     <td className="audit-redesign-cell">
@@ -175,9 +183,15 @@ export function AuditResultsTable({ rows, volumes, audit }: Props) {
                         onClick={(event) => active ? closeEditor() : edit(row, event.currentTarget)}>{buttonLabel}</button>
                     </td>
                   )}
-                  <td>{row.status === "graded" ? `${row.grade} · ${percent(row.score)}` : "—"}</td>
+                  <td>{row.status === "graded" ? <span className="audit-row-grade"><GradeBadge grade={row.grade} /> {percent(row.score)}</span> : "—"}</td>
                   <td>{volume == null ? "—" : whole.format(volume)}</td>
-                  <td>{before === null ? "—" : tonnes.format(before)}</td>
+                  <td>
+                    {before === null ? "—" : tonnes.format(before)}
+                    {before !== null && before > 0 && after !== null && maxTonnes > 0 &&
+                      <div className="audit-waste-bar" style={{ width: `${100 * before / maxTonnes}%` }} aria-hidden="true">
+                        <span style={{ width: `${Math.min(100, 100 * after / before)}%` }} />
+                      </div>}
+                  </td>
                   <td>{after === null ? "—" : tonnes.format(after)}</td>
                 </tr>
               );
