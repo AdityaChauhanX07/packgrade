@@ -1,0 +1,67 @@
+:root {
+  --paper: #f2f3ee;
+  --ink: #0c2340;
+  --rule: #afbac1;
+  --accent: #b60063;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Barlow, sans-serif;
+}
+
+.spec-sheet {
+  width: min(100% - 2.5rem, 68rem);
+  margin-inline: auto;
+}
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.wordmark {
+  font: 700 1.75rem "Barlow Condensed", sans-serif;
+}
+
+.intro {
+  padding-block: clamp(3rem, 10vw, 7rem);
+}
+
+h1 {
+  max-width: 11ch;
+  margin: 0;
+  font: 700 clamp(3.5rem, 9vw, 7rem) / 0.92 "Barlow Condensed", sans-serif;
+}
+
+p {
+  max-width: 42ch;
+  margin: 1.5rem 0 0;
+  font-size: 1.2rem;
+  line-height: 1.5;
+}
+
+footer {
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--rule);
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.17em;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
