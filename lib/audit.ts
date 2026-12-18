@@ -3,7 +3,7 @@ import type { PartSwap } from "./engine/fixes";
 import { gradeBands, type Grade, type GradeReport, type Pack } from "./engine/grade";
 import { parsePackCode } from "./pack-code";
 
-export const auditLimit = 20;
+export const auditLimit = 50;
 
 export type AuditInput = { code: string; unitsPerYear: number | null };
 export type AuditFixPlan = { pack: Pack; swaps: (PartSwap & { label: string })[] };
@@ -21,7 +21,7 @@ export type AuditRow = (
     fixPlan?: AuditFixPlan;
   }
   | { code: string; name?: string; status: "no-data" | "not-found" | "unavailable"; message: string }
-) & { capturedAt?: string };
+) & { capturedAt?: string; retryAfter?: number };
 
 function* catalogueRows(source: string) {
   const csv = source.replace(/^\uFEFF/, "");

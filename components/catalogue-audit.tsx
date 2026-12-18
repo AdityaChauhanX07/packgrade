@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import {
   annualTonnes, auditCsv, auditLimit, parseCatalogue, summariseAudit, type AuditInput, type AuditRow,
 } from "../lib/audit";
+import { createAuditRunner } from "../lib/audit-runner";
 import { downloadCsv } from "../lib/csv";
 import { gradeBands } from "../lib/engine/grade";
 import { formatCatalogue, readSavedAudits, removeSavedAudit, savedAuditPrefix, storeAudit, type SavedAudit } from "../lib/saved-audits";
@@ -23,6 +24,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
   const [entries, setEntries] = useState<AuditInput[]>([]);
   const [rows, setRows] = useState<AuditRow[]>([]);
   const [running, setRunning] = useState(false);
+  const [waiting, setWaiting] = useState<number | null>(null);
   const [inputError, setInputError] = useState("");
   const [notice, setNotice] = useState("");
   const [importing, setImporting] = useState(false);
@@ -33,6 +35,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
   const [saveNotice, setSaveNotice] = useState("");
   const [storageError, setStorageError] = useState("");
   const [scenarioId, setScenarioId] = useState(0);
+  const [runCatalogue] = useState(() => createAuditRunner());
   const active = useRef<AbortController | null>(null);
   const upload = useRef<HTMLInputElement>(null);
   const results = useRef<HTMLElement>(null);
@@ -80,17 +83,13 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
     setRunning(true);
 
     try {
-      // Keep each request short enough for serverless function limits on a cold catalogue.
-      for (const { code } of catalogue.entries) {
-        const response = await fetch("/api/audit", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ codes: [code] }),
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error("Audit request failed");
-        const row = JSON.parse(await response.text()) as AuditRow;
-        setRows((prior) => [...prior, row]);
+      const outcome = await runCatalogue(catalogue.entries, {
+        signal: controller.signal,
+        onRow: (row) => setRows((prior) => [...prior, row]),
+        onWait: setWaiting,
+      });
+      if (outcome === "paused") {
+        setNotice("Barcode lookups are still busy. The audit ended early. You can save or export the completed results.");
       }
     } catch {
       setNotice(controller.signal.aborted
@@ -98,6 +97,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
         : "The audit was interrupted. Any completed results are still available.");
     } finally {
       active.current = null;
+      setWaiting(null);
       setRunning(false);
     }
   }
@@ -182,6 +182,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
         <label htmlFor="catalogue">Barcode and yearly units</label>
         <p id="catalogue-hint">
           Enter or upload up to {auditLimit} barcodes. Use one per line with optional yearly units, or upload a CSV with barcode and units_per_year columns.
+          Large live audits can take several minutes.
         </p>
         <textarea id="catalogue" rows={8} spellCheck={false} autoCapitalize="off" disabled={running || importing}
           aria-describedby={inputError ? "catalogue-hint catalogue-error" : "catalogue-hint"} aria-invalid={Boolean(inputError)}
@@ -231,7 +232,8 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
           <h2 id="audit-results-heading">Audit results</h2>
           <p className="tool-intro" role="status">
             {rows.length} of {entries.length} products checked. {summary.graded} graded.
-            {running && rows.length < entries.length && " Checking the next barcode…"}
+            {running && waiting !== null && ` Waiting ${waiting} ${waiting === 1 ? "second" : "seconds"} before the next live lookup.`}
+            {running && waiting === null && rows.length < entries.length && " Checking the next barcode…"}
           </p>
           {notice && <p className="tool-intro" role="alert">{notice}</p>}
           {rows.length > 0 && (

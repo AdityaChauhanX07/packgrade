@@ -75,3 +75,64 @@ test("imports an audit, reopens saved fixes and exports tracked progress", async
   expect(requests).toHaveLength(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("runs and reopens a 50-barcode catalogue without sending a single large batch", async ({ page }) => {
+  await page.clock.install();
+  const requests: string[][] = [];
+  await page.route("**/api/audit", async (route) => {
+    const { codes } = route.request().postDataJSON() as { codes: string[] };
+    requests.push(codes);
+    await route.fulfill({ json: { code: codes[0], status: "not-found", message: "Barcode not found." } });
+  });
+  const codes = Array.from({ length: 50 }, (_, index) => String(700000 + index));
+  await page.goto("/audit", { waitUntil: "networkidle" });
+  const catalogue = page.getByLabel("Barcode and yearly units");
+  const run = page.getByRole("button", { name: "Run audit", exact: true });
+  await catalogue.fill([...codes, "900000"].join("\n"));
+  await run.click();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Enter up to 50 barcodes per audit.");
+  expect(requests).toHaveLength(0);
+
+  await catalogue.fill(codes.join("\n"));
+  await run.click();
+  for (let checked = 1; checked <= codes.length; checked++) {
+    await expect(page.getByText(new RegExp(`^${checked} of 50 products checked\\.`))).toBeVisible();
+    if (checked < codes.length) await page.clock.fastForward(5_100);
+  }
+  expect(requests).toEqual(codes.map((code) => [code]));
+
+  await page.getByLabel("Audit name", { exact: true }).fill("Fifty products");
+  await page.getByRole("button", { name: "Save audit", exact: true }).click();
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByText("Saved audits (1)", { exact: true }).click();
+  await page.getByRole("button", { name: "Open Fifty products", exact: true }).click();
+  await expect(catalogue).toHaveValue(codes.join("\n"));
+  const csv = await downloadCsv(page, page.getByRole("button", { name: "Export CSV", exact: true }), "packgrade-audit.csv");
+  expect(csv.trimEnd().split("\r\n")).toHaveLength(51);
+  expect(requests).toHaveLength(50);
+});
+
+test("can stop a throttled audit and export the completed rows", async ({ page }) => {
+  await page.clock.install();
+  let requests = 0;
+  await page.route("**/api/audit", async (route) => {
+    const { codes } = route.request().postDataJSON() as { codes: string[] };
+    requests++;
+    const row = requests === 1 ? { code: codes[0], status: "not-found", message: "Barcode not found." }
+      : { code: codes[0], status: "unavailable", message: "Busy", retryAfter: 60 };
+    await route.fulfill({ json: row });
+  });
+  await page.goto("/audit", { waitUntil: "networkidle" });
+  await page.getByLabel("Barcode and yearly units").fill("700000\n700001\n700002");
+  await page.getByRole("button", { name: "Run audit", exact: true }).click();
+  await expect(page.getByText(/^1 of 3 products checked\./)).toBeVisible();
+  await page.clock.fastForward(5_100);
+  await expect(page.getByText(/Waiting .* seconds before the next live lookup/)).toBeVisible();
+  await page.getByRole("button", { name: "Stop audit", exact: true }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Audit stopped. Any completed results are still available.");
+  await page.clock.fastForward(61_000);
+  const csv = await downloadCsv(page, page.getByRole("button", { name: "Export CSV", exact: true }), "packgrade-audit.csv");
+  expect(csv).toContain('"700000"');
+  expect(csv.trimEnd().split("\r\n")).toHaveLength(2);
+  expect(requests).toBe(2);
+});

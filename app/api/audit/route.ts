@@ -1,10 +1,11 @@
-import { auditLimit, type AuditRow } from "../../../lib/audit";
+import type { AuditRow } from "../../../lib/audit";
 import { holdEstimatedWeights, planFixes } from "../../../lib/engine/fixes";
 import { isLookupError } from "../../../lib/off/client";
 import { lookupPack } from "../../../lib/pack-lookup";
 import { parsePackCode } from "../../../lib/pack-code";
 
 export const maxDuration = 60;
+const batchLimit = 20;
 
 async function auditProduct(code: string): Promise<AuditRow> {
   try {
@@ -13,7 +14,8 @@ async function auditProduct(code: string): Promise<AuditRow> {
 
     const { before, after, dropIns } = planFixes(entry.pack);
     if (before.score === null || before.grade === null) {
-      return { code, name: entry.name, status: "no-data", message: "No packaging data to grade.", capturedAt: entry.capturedAt };
+      return { code, name: entry.name, status: "no-data", message: "No packaging data to grade.",
+        capturedAt: entry.capturedAt, retryAfter: entry.retryAfter };
     }
 
     const { score, grade, totalGrams, recyclableGrams } = before;
@@ -29,18 +31,19 @@ async function auditProduct(code: string): Promise<AuditRow> {
         swaps: dropIns.map(({ partIndex, label, material, shape }) => ({ partIndex, label, material, shape })),
       } : undefined,
       capturedAt: entry.capturedAt,
+      retryAfter: entry.retryAfter,
     };
   } catch (error) {
     if (!isLookupError(error)) throw error;
-    return { code, status: "unavailable", message: error.message };
+    return { code, status: "unavailable", message: error.message, retryAfter: error.retryAfter };
   }
 }
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const inputs: unknown = body?.codes;
-  if (!Array.isArray(inputs) || inputs.length === 0 || inputs.length > auditLimit) {
-    return Response.json({ message: `Supply between 1 and ${auditLimit} barcode or demo codes.` }, { status: 400 });
+  if (!Array.isArray(inputs) || inputs.length === 0 || inputs.length > batchLimit) {
+    return Response.json({ message: `Supply between 1 and ${batchLimit} barcode or demo codes.` }, { status: 400 });
   }
 
   const codes: string[] = [];
@@ -64,6 +67,10 @@ export async function POST(request: Request) {
       // Pull one barcode at a time so a slow lookup does not start a second request.
       const row = await auditProduct(codes[index++]);
       if (cancelled) return;
+      if (request.signal.aborted) {
+        controller.close();
+        return;
+      }
       controller.enqueue(encoder.encode(JSON.stringify(row) + "\n"));
       if (index === codes.length) controller.close();
     },

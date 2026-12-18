@@ -37,10 +37,12 @@ describe("catalogue input", () => {
     expect(parseCatalogue(line).error).toBeDefined();
   });
 
-  it("rejects duplicate and oversized audits", () => {
+  it("accepts 50 products and rejects duplicate or oversized audits", () => {
     expect(parseCatalogue("demo-cola\nDEMO-COLA").error).toContain("more than once");
-    const codes = Array.from({ length: auditLimit + 1 }, (_, i) => String(100000 + i)).join("\n");
-    expect(parseCatalogue(codes).error).toContain(String(auditLimit));
+    const codes = Array.from({ length: 50 }, (_, i) => String(100000 + i));
+    expect(auditLimit).toBe(50);
+    expect(parseCatalogue(codes.join("\n")).entries).toHaveLength(50);
+    expect(parseCatalogue([...codes, "900000"].join("\n")).error).toContain("50");
   });
 });
 
@@ -77,6 +79,12 @@ describe("catalogue results", () => {
       expect((await POST(request(codes))).status).toBe(400);
     },
   );
+
+  it("keeps the existing limit on individual API batches", async () => {
+    const response = await POST(request(Array.from({ length: 21 }, (_, i) => String(100000 + i))));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ message: expect.stringContaining("1 and 20") });
+  });
 
   it("exports escaped product names and retains a zero volume", () => {
     const rows: AuditRow[] = [{ code: "0123456", name: '=1+"Test, Inc."\nBrand', status: "graded", grade: "D",

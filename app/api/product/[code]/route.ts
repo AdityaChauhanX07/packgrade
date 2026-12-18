@@ -14,15 +14,17 @@ export async function GET(_request: Request, { params }: Context) {
       );
     }
 
-    const { pack, ...product } = found;
+    const { pack, retryAfter, ...product } = found;
     const { before: report, ...fixes } = planFixes(pack);
+    const headers = found.source === "snapshot" ? new Headers({ "Cache-Control": "no-store" }) : undefined;
+    if (retryAfter) headers?.set("Retry-After", String(retryAfter));
     return Response.json({
       product: { ...product, quantity: pack.quantity },
       parts: pack.parts,
       complete: Boolean(pack.complete),
       report,
       fixes,
-    }, found.source === "snapshot" ? { headers: { "Cache-Control": "no-store" } } : undefined);
+    }, { headers });
   } catch (error) {
     if (!isLookupError(error)) throw error;
     const headers = error.retryAfter ? { "Retry-After": String(error.retryAfter) } : undefined;

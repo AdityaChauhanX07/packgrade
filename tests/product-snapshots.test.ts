@@ -96,9 +96,18 @@ describe("saved Open Food Facts reports", () => {
     }));
     expect(response.status).toBe(200);
     const row: AuditRow = JSON.parse(await response.text());
-    expect(row).toMatchObject({ code, status: "graded", capturedAt: findProductSnapshot(code)?.capturedAt });
+    expect(row).toMatchObject({ code, status: "graded", capturedAt: findProductSnapshot(code)?.capturedAt, retryAfter: 30 });
     const csv = auditCsv([row], new Map([[code, 1_000]]));
     expect(csv).toContain('"snapshot_captured_at"');
     expect(csv).toContain(`"${row.capturedAt}"`);
+  });
+
+  it("reports the cooldown for an unsaved product that could not be graded", async () => {
+    read.mockRejectedValue(new LookupError("limited", 30));
+    const missing = "98765432109876";
+    const response = await audit(new Request("http://localhost/api/audit", {
+      method: "POST", body: JSON.stringify({ codes: [missing] }),
+    }));
+    expect(JSON.parse(await response.text())).toMatchObject({ code: missing, status: "unavailable", retryAfter: 30 });
   });
 });

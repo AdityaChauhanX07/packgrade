@@ -37,7 +37,9 @@ Every graded report includes a simulator for changing shape, material, count and
 
 Use **Copy redesign link** in a simulator to share the original pack and the modified parts. The link includes the packaged inputs, so the saved redesign opens without a fresh product lookup.
 
-Open `/audit` and enter one barcode or demo code per line. Add a comma or tab followed by yearly units to estimate annual non-recyclable packaging. The audit checks up to 20 codes in order, streams results from `POST /api/audit` and exports CSV. Only barcodes are sent to the server. The demo catalogue uses illustrative sales volumes.
+Open `/audit` and enter one barcode or demo code per line. Add a comma or tab followed by yearly units to estimate annual non-recyclable packaging. The audit checks up to 50 codes in order and exports CSV. Only barcodes are sent to the server. The demo catalogue uses illustrative sales volumes.
+
+The audit page waits at least five seconds between live requests in the same audit and honours any longer delay requested by Open Food Facts. It retries a throttled barcode once and stops early if the limit persists. A large live audit can take a few minutes. You can stop the run and save or export the completed results.
 
 Use **Upload CSV** to review a file before running it. Use `barcode` and `units_per_year` as column headers, or upload a previous PackGrade export to reuse its barcodes and volumes. Choose **Save audit** to keep the checked rows and volumes in the current browser. Open them from **Saved audits** to see the original results or run the same catalogue again.
 
@@ -57,7 +59,7 @@ The grading assumptions, weight examples and sources are available at `/methodol
 
 ## Deployment
 
-Import the repository into a Next.js host with Node.js 24, or run `npm ci`, `npm run build` and `npm start` on a Node server. Allow HTTPS requests to `world.openfoodfacts.org` and `search.openfoodfacts.org`, and set `OFF_USER_AGENT` if your deployment needs its own contact. The audit page sends one lookup per request so a 20-item catalogue can complete within per-invocation limits. Use the same approach when calling the endpoint from another client on a serverless host.
+Import the repository into a Next.js host with Node.js 24, or run `npm ci`, `npm run build` and `npm start` on a Node server. Allow HTTPS requests to `world.openfoodfacts.org` and `search.openfoodfacts.org`, and set `OFF_USER_AGENT` if your deployment needs its own contact. The audit page sends one lookup per request to fit serverless invocation limits. `POST /api/audit` still accepts up to 20 codes per batch and streams NDJSON. On serverless hosts, send individual lookups for large live audits and respect any `retryAfter` value on a row.
 
 ## Search and compare
 

@@ -1,4 +1,4 @@
-import { parseBarcode } from "./barcode";
+import { parseBarcode, productLookupInterval } from "./barcode";
 import { parseProduct, productFields, type Product } from "./product";
 import { createOffReader, LookupError, packGradeUserAgent, type OffConnection } from "./request";
 
@@ -7,7 +7,7 @@ export { LookupError, isLookupError } from "./request";
 export function createProductLookup(connection: OffConnection) {
   const read = createOffReader<Product | null>({
     ...connection,
-    interval: 5_000,
+    interval: productLookupInterval,
     timeout: 8_000,
     queueCapacity: 3,
     cacheCapacity: 512,

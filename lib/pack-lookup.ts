@@ -12,9 +12,11 @@ export type PackLookup = {
 } & ({
   source: "demo" | "open-food-facts";
   capturedAt?: never;
+  retryAfter?: never;
 } | {
   source: "snapshot";
   capturedAt: string;
+  retryAfter?: number;
 });
 
 function packDetails({ code, name, brands, parts, quantity, complete }: Product) {
@@ -37,6 +39,6 @@ export async function lookupPack(code: string): Promise<PackLookup | null> {
     if (!isLookupError(error) || (error.kind !== "unavailable" && error.kind !== "limited")) throw error;
     const saved = findProductSnapshot(code);
     if (!saved) throw error;
-    return { ...packDetails(saved.product), source: "snapshot", capturedAt: saved.capturedAt };
+    return { ...packDetails(saved.product), source: "snapshot", capturedAt: saved.capturedAt, retryAfter: error.retryAfter };
   }
 }
