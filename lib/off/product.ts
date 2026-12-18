@@ -2,6 +2,8 @@ import type { Pack, PackagingPart } from "../engine/grade";
 import { positiveNumber } from "../engine/weights";
 import { parseBarcode } from "./barcode";
 
+export const productFields = ["code", "product_name", "brands", "quantity", "packagings", "packagings_complete"];
+
 export type Product = Pack & {
   code: string;
   name: string;
@@ -44,14 +46,12 @@ function readPart(value: unknown): PackagingPart[] {
   }];
 }
 
-// Undefined means the response is invalid. Null means the product is absent.
-export function parseProduct(body: unknown, barcode: string): Product | null | undefined {
-  const response = record(body);
-  const product = record(response?.product);
-  if (!product) return response?.status === 0 ? null : undefined;
-
+export function parseProductRecord(value: unknown, barcode?: string): Product | undefined {
+  const product = record(value);
+  if (!product) return undefined;
   const returnedCode = text(product.code);
   const code = (returnedCode && parseBarcode(returnedCode)) || barcode;
+  if (!code) return undefined;
   return {
     code,
     name: text(product.product_name) ?? `Product ${code}`,
@@ -61,4 +61,10 @@ export function parseProduct(body: unknown, barcode: string): Product | null | u
       || product.packagings_complete === true,
     parts: Array.isArray(product.packagings) ? product.packagings.flatMap(readPart) : [],
   };
+}
+
+// Undefined means the response is invalid. Null means the product is absent.
+export function parseProduct(body: unknown, barcode: string): Product | null | undefined {
+  const response = record(body);
+  return parseProductRecord(response?.product, barcode) ?? (response?.status === 0 ? null : undefined);
 }
