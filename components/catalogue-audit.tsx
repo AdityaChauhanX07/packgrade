@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
-  annualTonnes, auditCsv, auditLimit, parseCatalogue, rankAuditActions, summariseAudit, type AuditInput, type AuditRow,
+  annualTonnes, auditCsv, auditLimit, parseCatalogue, summariseAudit, type AuditInput, type AuditRow,
 } from "../lib/audit";
 import { downloadCsv } from "../lib/csv";
 import { gradeBands } from "../lib/engine/grade";
 import { formatCatalogue, readSavedAudits, savedAuditPrefix, storeAudit, type SavedAudit } from "../lib/saved-audits";
 import { AuditComparison } from "./audit-comparison";
+import { AuditScenario } from "./audit-scenario";
 import { GradeBadge, percent } from "./grade-display";
 import { SnapshotDate } from "./snapshot-date";
 
@@ -30,6 +31,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
   const [savedAudits, setSavedAudits] = useState<SavedAudit[]>([]);
   const [saveNotice, setSaveNotice] = useState("");
   const [storageError, setStorageError] = useState("");
+  const [scenarioId, setScenarioId] = useState(0);
   const active = useRef<AbortController | null>(null);
   const upload = useRef<HTMLInputElement>(null);
   const results = useRef<HTMLElement>(null);
@@ -54,7 +56,6 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
 
   const volumes = new Map(entries.map(({ code, unitsPerYear }) => [code, unitsPerYear]));
   const summary = summariseAudit(rows, volumes);
-  const actions = rankAuditActions(rows, volumes);
 
   async function audit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -72,6 +73,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
     setSaveNotice("");
     setEntries(catalogue.entries);
     setRows([]);
+    setScenarioId((id) => id + 1);
     setRunning(true);
 
     try {
@@ -146,6 +148,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
     editCatalogue(formatCatalogue(saved.entries));
     setEntries(saved.entries);
     setRows(saved.rows);
+    setScenarioId((id) => id + 1);
     setAuditName(saved.name);
     setNotice("");
     setSaveNotice(`Opened ${saved.name}, saved ${savedDate.format(new Date(saved.savedAt))}.`);
@@ -227,7 +230,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
                 <div><dt>Below grade C</dt><dd>{summary.belowC} of {summary.graded}</dd></div>
                 {summary.withVolumes > 0 && <>
                   <div><dt>Non-recyclable tonnes per year</dt><dd>{tonnes.format(summary.beforeTonnes)}</dd></div>
-                  <div><dt>Tonnes per year after drop-ins</dt><dd>{tonnes.format(summary.afterTonnes)}</dd></div>
+                  <div><dt>Tonnes per year with all fixes</dt><dd>{tonnes.format(summary.afterTonnes)}</dd></div>
                 </>}
               </dl>
               {summary.withVolumes > 0 && (
@@ -237,26 +240,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
                 {gradeBands.map(({ grade }) => <li key={grade}><GradeBadge grade={grade} /><span>{summary.grades[grade]}</span></li>)}
               </ul>
 
-              <section className="audit-actions" aria-labelledby="audit-actions-heading">
-                <h3 id="audit-actions-heading">Which changes avoid the most waste?</h3>
-                {actions.length > 0 ? (
-                  <ol>
-                    {actions.map((action) => (
-                      <li key={action.code}>
-                        <div>
-                          <Link href={`/p/${action.code}`} prefetch={false}>{action.name}</Link>
-                          <span>{action.changes.join(", ")}</span>
-                          {action.capturedAt && <small>Snapshot from <SnapshotDate at={action.capturedAt} /></small>}
-                          {action.confidence === "low" && <small className="confidence-warning">Low confidence · Check the part data before acting</small>}
-                        </div>
-                        <strong>{action.avoidedTonnes < 0.0001 ? "<0.0001" : tonnes.format(action.avoidedTonnes)} t/year estimated</strong>
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p className="tool-intro">Annual rankings need a suggested change and yearly units sold.</p>
-                )}
-              </section>
+              <AuditScenario key={scenarioId} rows={rows} volumes={volumes} beforeTonnes={summary.beforeTonnes} hasVolumes={summary.withVolumes > 0} />
               <form className="audit-save" onSubmit={saveAudit}>
                 <label htmlFor="audit-name">Audit name</label>
                 <div className="tool-actions">

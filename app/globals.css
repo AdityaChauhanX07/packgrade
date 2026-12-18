@@ -867,9 +867,42 @@ footer {
   margin-bottom: 0.25rem;
 }
 
-.audit-actions :is(span, small) {
+.audit-actions small {
   display: block;
   margin-top: 0.15rem;
+}
+
+.audit-potential {
+  display: block;
+  margin-top: 0.15rem;
+}
+
+.audit-fix-options,
+.audit-projection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.audit-fix-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+.audit-fix-options input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.audit-fix-options input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 .confidence-warning {

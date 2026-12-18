@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { POST } from "../app/api/audit/route";
-import { auditCsv, auditLimit, parseCatalogue, rankAuditActions, summariseAudit, type AuditRow } from "../lib/audit";
+import { auditCsv, auditLimit, parseCatalogue, summariseAudit, type AuditRow } from "../lib/audit";
+import { auditScenarios, projectAudit } from "../lib/audit-scenario";
+import { holdEstimatedWeights, planFixes } from "../lib/engine/fixes";
 import { samples } from "../lib/samples";
 
 function request(codes: unknown) {
@@ -55,13 +57,18 @@ describe("catalogue results", () => {
     expect(summary.beforeTonnes).toBeCloseTo(0.54);
     expect(summary.afterTonnes).toBeCloseTo(0.26);
 
-    const ranked = rankAuditActions(rows, new Map([
+    const scenarios = auditScenarios(rows, new Map([
       ["demo-water", 100_000], ["demo-yogurt", 100_000], ["demo-cola", 100_000], ["demo-chips", 0],
     ]));
-    expect(ranked.map(({ code }) => code)).toEqual(["demo-yogurt", "demo-water"]);
-    expect(ranked[0]).toMatchObject({ changes: ["PP pot", "HDPE closure"], confidence: "high" });
-    expect(ranked[0].avoidedTonnes).toBeCloseTo(1.324);
-    expect(ranked[1].avoidedTonnes).toBeCloseTo(0.28);
+    expect(scenarios.slice(0, 2).map(({ row }) => row.code)).toEqual(["demo-yogurt", "demo-water"]);
+    const [yogurt, water] = scenarios;
+    expect(yogurt.options.map(({ label }) => label)).toEqual(["PP pot", "HDPE closure"]);
+    expect(yogurt.row.confidence).toBe("high");
+    expect(yogurt.potential).toBeCloseTo(1.324);
+    expect(water.potential).toBeCloseTo(0.28);
+    const [projected] = projectAudit(scenarios, new Set(yogurt.options.map(({ key }) => key)));
+    expect(projected.wasteGrams).toBeCloseTo(yogurt.row.afterGrams);
+    expect(projected.avoidedTonnes).toBeCloseTo(1.324);
   });
 
   it.each([{ codes: [] }, { codes: ["demo-water", "DEMO-WATER"] }, { codes: ["bad-code"] }, { codes: [123456] }])(
@@ -79,5 +86,45 @@ describe("catalogue results", () => {
     expect(csv).toContain(expected);
     expect(csv).toContain('"low",0,"PP lid"');
     expect(parseCatalogue(csv).entries).toEqual([{ code: "0123456", unitsPerYear: 0 }]);
+  });
+});
+
+describe("audit what-if projections", () => {
+  it("regrades chosen parts together when a bottle swap affects the sleeve", () => {
+    const pack = { parts: [
+      { shape: "en:bottle", material: "en:ps-6-polystyrene", weight_measured: 20 },
+      { shape: "en:sleeve", material: "en:petg-polyethylene-terephthalate-glycol", weight_measured: 4 },
+    ] };
+    const { before, options, dropIns } = planFixes(pack);
+    const bottleSwap = options.find(({ material }) => material === "en:pet-transparent");
+    const sleeveSwap = dropIns.find(({ partIndex }) => partIndex === 1);
+    if (!bottleSwap || !sleeveSwap || before.grade === null || before.score === null) throw new Error("Missing test fixes");
+    const swaps = [bottleSwap, sleeveSwap];
+    const row: AuditRow = {
+      code: "0123456", name: "Bottle", status: "graded", grade: before.grade, score: before.score, confidence: "high",
+      beforeGrams: before.totalGrams - before.recyclableGrams, afterGrams: 0.8,
+      changes: swaps.map(({ label }) => label), fixPlan: { pack: holdEstimatedWeights(pack, before.parts), swaps },
+    };
+    const scenarios = auditScenarios([row], new Map([[row.code, 100_000]]));
+    const [bottle] = projectAudit(scenarios, new Set([`${row.code}:0`]));
+    const [sleeve] = projectAudit(scenarios, new Set([`${row.code}:1`]));
+    const [both] = projectAudit(scenarios, new Set([`${row.code}:0`, `${row.code}:1`]));
+    expect(bottle.wasteGrams).toBeCloseTo(4);
+    expect(both.wasteGrams).toBeCloseTo(row.afterGrams);
+    expect(both.avoidedTonnes).toBeCloseTo(2.08);
+    expect(bottle.avoidedTonnes).toBeCloseTo(1.76);
+    expect(sleeve.avoidedTonnes).toBeCloseTo(0.28);
+  });
+
+  it("offers older saved changes as one group and keeps missing and zero volumes distinct", () => {
+    const row: AuditRow = {
+      code: "demo-yogurt", name: "Yogurt", status: "graded", grade: "E", score: 40,
+      beforeGrams: 15, afterGrams: 3, confidence: "high", changes: ["PP pot", "HDPE closure"],
+    };
+    const selected = new Set(["demo-yogurt:all"]);
+    const scenarios = auditScenarios([row], new Map());
+    expect(scenarios[0].options).toEqual([{ key: "demo-yogurt:all", label: "Apply saved fixes", partIndex: null }]);
+    expect(projectAudit(scenarios, selected)).toEqual([{ code: row.code, grade: null, wasteGrams: 3, avoidedTonnes: null }]);
+    expect(projectAudit(auditScenarios([row], new Map([[row.code, 0]])), selected)[0].avoidedTonnes).toBe(0);
   });
 });

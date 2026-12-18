@@ -1,5 +1,5 @@
 import { auditLimit, type AuditRow } from "../../../lib/audit";
-import { planFixes } from "../../../lib/engine/fixes";
+import { holdEstimatedWeights, planFixes } from "../../../lib/engine/fixes";
 import { isLookupError } from "../../../lib/off/client";
 import { lookupPack } from "../../../lib/pack-lookup";
 import { parsePackCode } from "../../../lib/pack-code";
@@ -17,12 +17,17 @@ async function auditProduct(code: string): Promise<AuditRow> {
     }
 
     const { score, grade, totalGrams, recyclableGrams } = before;
+    const { parts, complete, quantity } = entry.pack;
     return {
       code, score, grade, name: entry.name, status: "graded",
       beforeGrams: Math.max(0, totalGrams - recyclableGrams),
       afterGrams: Math.max(0, totalGrams - (after?.recyclableGrams ?? recyclableGrams)),
       confidence: before.confidence.level,
       changes: dropIns.map(({ label }) => label),
+      fixPlan: dropIns.length ? {
+        pack: holdEstimatedWeights({ parts, complete, quantity }, before.parts),
+        swaps: dropIns.map(({ partIndex, label, material, shape }) => ({ partIndex, label, material, shape })),
+      } : undefined,
       capturedAt: entry.capturedAt,
     };
   } catch (error) {

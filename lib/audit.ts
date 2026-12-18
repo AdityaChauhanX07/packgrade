@@ -1,10 +1,12 @@
 import { formatCsv } from "./csv";
-import { gradeBands, type Grade, type GradeReport } from "./engine/grade";
+import type { PartSwap } from "./engine/fixes";
+import { gradeBands, type Grade, type GradeReport, type Pack } from "./engine/grade";
 import { parsePackCode } from "./pack-code";
 
 export const auditLimit = 20;
 
 export type AuditInput = { code: string; unitsPerYear: number | null };
+export type AuditFixPlan = { pack: Pack; swaps: (PartSwap & { label: string })[] };
 export type AuditRow = (
   | {
     code: string;
@@ -16,6 +18,7 @@ export type AuditRow = (
     afterGrams: number;
     confidence: GradeReport["confidence"]["level"];
     changes: string[];
+    fixPlan?: AuditFixPlan;
   }
   | { code: string; name?: string; status: "no-data" | "not-found" | "unavailable"; message: string }
 ) & { capturedAt?: string };
@@ -88,14 +91,6 @@ export function parseCatalogue(source: string): { entries: AuditInput[]; error?:
 
 export function annualTonnes(grams: number, unitsPerYear: number | null | undefined) {
   return unitsPerYear == null ? null : grams * unitsPerYear / 1_000_000;
-}
-
-export function rankAuditActions(rows: readonly AuditRow[], units: ReadonlyMap<string, number | null>) {
-  return rows.flatMap((row) => {
-    if (row.status !== "graded" || !row.changes.length) return [];
-    const avoidedTonnes = annualTonnes(row.beforeGrams - row.afterGrams, units.get(row.code));
-    return avoidedTonnes !== null && avoidedTonnes > 0 ? [{ ...row, avoidedTonnes }] : [];
-  }).sort((first, second) => second.avoidedTonnes - first.avoidedTonnes);
 }
 
 export function summariseAudit(rows: readonly AuditRow[], units: ReadonlyMap<string, number | null>) {
