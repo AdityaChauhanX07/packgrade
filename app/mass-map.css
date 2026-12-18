@@ -256,16 +256,16 @@ button.mass-part { cursor: pointer; }
   background: var(--surface);
   font: 400 1rem Barlow, sans-serif;
 }
-.check-table th:nth-child(1) { width: 17%; }
-.check-table th:nth-child(2) { width: 38%; }
-.check-table th:nth-child(3) { width: 18%; }
-.check-table th:nth-child(4) { width: 10%; }
+.check-table thead th:nth-child(1) { width: 17%; }
+.check-table thead th:nth-child(2) { width: 38%; }
+.check-table thead th:nth-child(3) { width: 18%; }
+.check-table thead th:nth-child(4) { width: 10%; }
 .sleeve-limit { font: 400 0.82rem / 1.55 var(--numbers); }
 .sleeve-compatibility { margin-top: 0.45rem; max-width: none; }
 .sleeve-column-label { display: none; }
 .sleeve-test-tracker h4 { margin: 0; }
-.test-table th:nth-child(1) { width: 37%; }
-.test-table th:nth-child(2) { width: 24%; }
+.test-table thead th:nth-child(1) { width: 37%; }
+.test-table thead th:nth-child(2) { width: 24%; }
 
 @media (max-width: 48rem) {
   .sleeve-table, .sleeve-table tbody { display: block; }
