@@ -1,0 +1,58 @@
+{
+  "code": "7622210449283",
+  "errors": [],
+  "product": {
+    "brands": "LU, Prince",
+    "code": "7622210449283",
+    "packagings": [
+      {
+        "material": {
+          "id": "es:PlÃÂ¡stico",
+          "lc_name": "es:PlÃÂ¡stico"
+        },
+        "number_of_units": 1,
+        "quantity_per_unit": "300 g",
+        "quantity_per_unit_unit": "g",
+        "quantity_per_unit_value": 300,
+        "recycling": {
+          "id": "en:recycle",
+          "lc_name": "recycle"
+        },
+        "shape": {
+          "id": "en:film",
+          "lc_name": "Film"
+        },
+        "weight_measured": 3.35
+      },
+      {
+        "material": {
+          "id": "es:cartÃÂ³n ondulado",
+          "lc_name": "es:cartÃÂ³n ondulado"
+        },
+        "number_of_units": 1,
+        "quantity_per_unit": "300 g",
+        "quantity_per_unit_unit": "g",
+        "quantity_per_unit_value": 300,
+        "recycling": {
+          "id": "en:recycle",
+          "lc_name": "recycle"
+        },
+        "shape": {
+          "id": "en:sleeve",
+          "lc_name": "Sleeve"
+        },
+        "weight_measured": 3.54
+      }
+    ],
+    "packagings_complete": 1,
+    "product_name": "Prince",
+    "quantity": "300 g"
+  },
+  "result": {
+    "id": "product_found",
+    "lc_name": "Product found",
+    "name": "Product found"
+  },
+  "status": "success",
+  "warnings": []
+}

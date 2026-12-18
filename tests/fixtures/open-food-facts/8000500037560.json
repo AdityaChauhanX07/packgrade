@@ -1,0 +1,59 @@
+{
+  "code": "8000500037560",
+  "errors": [],
+  "product": {
+    "brands": "Kinder",
+    "code": "8000500037560",
+    "packagings": [
+      {
+        "food_contact": 1,
+        "material": {
+          "id": "en:plastic",
+          "lc_name": "Plastic"
+        },
+        "number_of_units": 1,
+        "quantity_per_unit": "43g",
+        "quantity_per_unit_unit": "g",
+        "quantity_per_unit_value": 43,
+        "recycling": {
+          "id": "en:recycle",
+          "lc_name": "recycle"
+        },
+        "shape": {
+          "id": "en:individual-bag",
+          "lc_name": "Individual bag"
+        },
+        "weight_measured": 0.75
+      },
+      {
+        "food_contact": 0,
+        "material": {
+          "id": "en:plastic",
+          "lc_name": "Plastic"
+        },
+        "number_of_units": 2,
+        "shape": {
+          "id": "en:film",
+          "lc_name": "Film"
+        }
+      },
+      {
+        "food_contact": 0,
+        "shape": {
+          "id": "en:box",
+          "lc_name": "Box"
+        }
+      }
+    ],
+    "packagings_complete": 1,
+    "product_name": "bueno",
+    "quantity": "43g"
+  },
+  "result": {
+    "id": "product_found",
+    "lc_name": "Product found",
+    "name": "Product found"
+  },
+  "status": "success",
+  "warnings": []
+}

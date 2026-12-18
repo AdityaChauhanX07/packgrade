@@ -1,0 +1,88 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+async function tabTo(page: Page, target: Locator) {
+  for (let count = 0; count < 20; count++) {
+    await page.keyboard.press("Tab");
+    if (await target.evaluate((element) => element === document.activeElement)) {
+      expect(await target.evaluate((element) => element.matches(":focus-visible"))).toBe(true);
+      return;
+    }
+  }
+  throw new Error("Expected to reach the control by tabbing");
+}
+
+test("grades five captured retail products through the barcode API", async ({ request }) => {
+  for (const [code, name, grade] of [
+    ["3017620422003", "Nutella", "E"],
+    ["5449000000996", "Coca-Cola Original", "A"],
+    ["5000112548167", "Coca-Cola Light", "B"],
+    ["7622210449283", "Prince", "E"],
+    ["8000500037560", "bueno", "E"],
+  ]) {
+    const response = await request.get(`/api/product/${code}`);
+    expect(response.ok(), code).toBe(true);
+    expect(await response.json()).toMatchObject({
+      product: { code, name, source: "open-food-facts" }, report: { grade },
+    });
+  }
+});
+
+test("supports keyboard lookup and applies then resets a packaging fix on mobile", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const barcode = page.getByRole("textbox", { name: "Product barcode" });
+  await tabTo(page, barcode);
+  await page.keyboard.type("not-a-barcode");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Enter a barcode with 6 to 14 digits.");
+  await expect(barcode).toHaveAttribute("aria-invalid", "true");
+  await barcode.fill("3017620422003");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Nutella", exact: true })).toBeVisible();
+
+  await page.goto("/p/demo-water", { waitUntil: "networkidle" });
+  const simulator = page.getByRole("region", { name: "Redesign simulator" });
+  const redesign = simulator.locator(".simulator-comparison > div").nth(1);
+  await tabTo(page, simulator.getByRole("button", { name: "Apply suggested fixes" }));
+  await page.keyboard.press("Enter");
+  await expect(redesign).toContainText("89.4% recyclable");
+  await page.keyboard.press("Tab");
+  await expect(simulator.getByRole("button", { name: "Reset", exact: true })).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(redesign).toContainText("78% recyclable");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("distinguishes missing packaging, unknown barcodes and upstream outages", async ({ page, request }) => {
+  await page.goto("/p/9999999999999");
+  await expect(page.getByText("There is no packaging data to grade for this pack.")).toBeVisible();
+  await expect(page.locator(".grade-ladder")).toHaveCount(0);
+
+  const missing = await page.goto("/p/98765432109876");
+  expect(missing?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Product not found" })).toBeVisible();
+
+  await page.goto("/p/3608580065340");
+  await expect(page.getByRole("complementary", { name: "Saved product data" })).toContainText("Saved Open Food Facts snapshot");
+  const backup = await request.get("/api/product/3608580065340");
+  expect(backup.headers()["cache-control"]).toBe("no-store");
+  expect(await backup.json()).toMatchObject({ product: { source: "snapshot" } });
+
+  await page.goto("/p/1234567890123");
+  await expect(page.getByRole("heading", { name: "Lookup unavailable" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Try again" })).toBeVisible();
+});
+
+test("opens a packaging comparison from two name search results", async ({ page }) => {
+  await page.goto("/search");
+  await page.getByRole("searchbox", { name: "Product name" }).fill("Coca-Cola");
+  await page.getByRole("button", { name: "Search products" }).click();
+  for (const name of ["Coca-Cola Original", "Coca-Cola Light"]) {
+    await page.getByRole("checkbox", { name: new RegExp(name) }).check();
+  }
+  await page.getByRole("button", { name: "Compare selected" }).click();
+  await expect(page.getByRole("heading", { name: "Packaging comparison" })).toBeVisible();
+  const comparison = page.locator(".compare-table thead");
+  await expect(comparison).toContainText("Coca-Cola Original");
+  await expect(comparison).toContainText("Coca-Cola Light");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

@@ -13,6 +13,8 @@ npm run dev
 
 Open `http://localhost:3000`. Run `npm test` for unit tests, `npm run typecheck` for TypeScript, and `npm run build` for a production build.
 
+Install Chromium with `npx playwright install --only-shell chromium`, then run `npm run test:e2e` for the browser smoke checks. Playwright builds and starts the production app on port 3100 with Open Food Facts fixtures. The suite covers barcode grades, error and snapshot states, keyboard navigation, search, comparison, and the saved audit and checklist export flow.
+
 ## Packaging taxonomies
 
 Run `npm run taxonomy` to regenerate the material, shape and recycling tables from the [pinned Open Food Facts source files](data/off-taxonomies/README.md). The generated tables are checked in so a build does not need to fetch them.
