@@ -49,6 +49,8 @@ The audit page waits at least five seconds between live requests in the same aud
 
 Use **Upload CSV** to review a file before running it. Use `barcode` and `units_per_year` as column headers, or upload a previous PackGrade export to reuse its barcodes and volumes. Choose **Save audit** to keep the checked rows and volumes in the current browser. Open them from **Saved audits** to see the original results or run the same catalogue again.
 
+In a saved audit, choose **Link redesign** next to a product and paste its PackGrade redesign link. The audit shows the test statuses recorded in that link and totals the completed tests across linked products. Each product has one linked redesign per saved audit in the current browser. Choose **Change link** after updating the test records and copying a new redesign link.
+
 Use **What-if packaging fixes** in an audit’s results to preview individual recommendations. Each selection regrades the pack at its original weights. Annual projections cover graded products with yearly units. Older saved audits let you select the saved group of fixes. Rerun one to choose individual parts.
 
 Choose **Save scenario** to keep a named set of fixes with its audit in this browser. The first scenario also saves the audit if needed. Open that audit, then choose an entry from **Saved scenarios** to restore its selections and projections. Removing an audit also removes its scenarios.

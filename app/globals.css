@@ -964,6 +964,33 @@ footer {
   width: 38%;
 }
 
+.audit-table-with-redesigns {
+  min-width: 44rem;
+}
+
+.audit-table-with-redesigns tbody th {
+  width: 25%;
+}
+
+.parts-table .audit-redesign-cell {
+  min-width: 9rem;
+  white-space: normal;
+}
+
+.audit-redesign-cell .tool-button {
+  margin-top: 0.3rem;
+  padding: 0.35rem 0.55rem;
+}
+
+.audit-redesigns .audit-save {
+  padding: 0.75rem;
+  border: 1px solid var(--rule);
+}
+
+.audit-redesigns input {
+  width: min(100%, 27rem);
+}
+
 .methodology .parts-table tbody th {
   width: auto;
 }

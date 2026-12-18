@@ -1,5 +1,6 @@
 import { parseCatalogue, type AuditInput, type AuditRow } from "./audit";
 import type { AuditCooldown } from "./audit-runner";
+import { auditRedesignPrefix } from "./audit-redesigns";
 import { gradeBands } from "./engine/grade";
 
 export const savedAuditPrefix = "packgrade:audit:v1:";
@@ -139,8 +140,9 @@ export function removeSavedScenario(storage: Storage, scenarioId: string) {
 
 export function removeSavedAudit(storage: Storage, auditId: string) {
   storage.removeItem(auditId);
-  const prefix = scenarioPrefix(auditId);
+  const scenarios = scenarioPrefix(auditId);
+  const redesigns = auditRedesignPrefix(auditId);
   for (const id of Object.keys(storage)) {
-    if (id.startsWith(prefix)) storage.removeItem(id);
+    if (id.startsWith(scenarios) || id.startsWith(redesigns)) storage.removeItem(id);
   }
 }

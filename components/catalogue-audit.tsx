@@ -1,21 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
-  annualTonnes, auditCsv, auditLimit, parseCatalogue, summariseAudit, type AuditInput, type AuditRow,
+  auditCsv, auditLimit, parseCatalogue, summariseAudit, type AuditInput, type AuditRow,
 } from "../lib/audit";
 import { completedAuditRows, createAuditRunner } from "../lib/audit-runner";
 import { downloadCsv } from "../lib/csv";
 import { gradeBands } from "../lib/engine/grade";
 import { formatCatalogue, readSavedAudits, removeSavedAudit, savedAuditPrefix, storeAudit, type SavedAudit } from "../lib/saved-audits";
 import { AuditComparison } from "./audit-comparison";
+import { AuditResultsTable } from "./audit-results-table";
 import { AuditScenario } from "./audit-scenario";
-import { GradeBadge, percent } from "./grade-display";
-import { SnapshotDate } from "./snapshot-date";
+import { GradeBadge } from "./grade-display";
 
 const tonnes = new Intl.NumberFormat("en", { maximumFractionDigits: 4 });
-const whole = new Intl.NumberFormat("en");
 const savedDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
 const maxCsvBytes = 256 * 1024;
 
@@ -180,7 +178,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
   }
 
   function removeAudit(saved: SavedAudit) {
-    if (!window.confirm(`Remove the saved audit “${saved.name}”? This also removes any scenarios saved with it.`)) return;
+    if (!window.confirm(`Remove the saved audit “${saved.name}”? This also removes its saved scenarios and redesign links.`)) return;
     try {
       removeSavedAudit(localStorage, saved.id);
       setSavedAudits((prior) => prior.filter(({ id }) => id !== saved.id));
@@ -285,37 +283,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
                 <p className="tool-intro" id="audit-save-hint">Saved audits are stored in this browser.</p>
                 <p role="status" className="tool-intro" hidden={!saveNotice}>{saveNotice}</p>
               </form>
-              <div className="parts-table-wrap" role="region" aria-label="Catalogue results table" tabIndex={0}>
-                <table className="parts-table audit-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Product</th><th scope="col">Grade</th><th scope="col">Yearly units</th>
-                      <th scope="col">Tonnes per year</th><th scope="col">After drop-ins</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((row) => {
-                      const volume = volumes.get(row.code);
-                      const before = row.status === "graded" ? annualTonnes(row.beforeGrams, volume) : null;
-                      const after = row.status === "graded" ? annualTonnes(row.afterGrams, volume) : null;
-                      return (
-                        <tr key={row.code}>
-                          <th scope="row">
-                            {row.name ? <Link href={`/p/${row.code}`}>{row.name}</Link> : <strong>{row.code}</strong>}
-                            {row.name && <small>{row.code}</small>}
-                            {row.capturedAt && <small>Snapshot from <SnapshotDate at={row.capturedAt} /></small>}
-                            {row.status !== "graded" && <small>{row.message}</small>}
-                          </th>
-                          <td>{row.status === "graded" ? `${row.grade} · ${percent(row.score)}` : "—"}</td>
-                          <td>{volume == null ? "—" : whole.format(volume)}</td>
-                          <td>{before === null ? "—" : tonnes.format(before)}</td>
-                          <td>{after === null ? "—" : tonnes.format(after)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <AuditResultsTable key={savedAudit?.id ?? "working-audit"} rows={rows} volumes={volumes} audit={savedAudit} />
             </>
           )}
         </section>

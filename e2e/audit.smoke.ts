@@ -1,5 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { createRedesignHash } from "../lib/redesign";
+import { findSample } from "../lib/samples";
+import type { SleeveTests } from "../lib/sleeve-tests";
 
 async function downloadCsv(page: Page, button: Locator, filename: string) {
   const pending = page.waitForEvent("download");
@@ -7,6 +10,15 @@ async function downloadCsv(page: Page, button: Locator, filename: string) {
   const download = await pending;
   expect(download.suggestedFilename()).toBe(filename);
   return readFile(await download.path(), "utf8");
+}
+
+function waterRedesignHash(tests: SleeveTests) {
+  const original = findSample("demo-water")!;
+  const parts = [...original.parts];
+  parts[2] = { ...parts[2], sleeve: { tests } };
+  const link = createRedesignHash({ product: original, original, design: { ...original, parts } });
+  if (!("hash" in link)) throw new Error(link.error);
+  return link.hash;
 }
 
 test("imports an audit, reopens saved fixes and exports tracked progress", async ({ page }) => {
@@ -74,6 +86,77 @@ test("imports an audit, reopens saved fixes and exports tracked progress", async
   expect(checklist).not.toContain("demo-water");
   expect(requests).toHaveLength(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("keeps redesign links and their test progress with the matching saved audit rows", async ({ page }) => {
+  const hash = waterRedesignHash({
+    "PET-S-05": { status: "completed", evidence: "https://example.org/test-result" },
+    "SORT-S-01": { status: "in-progress" },
+    "SEP-01": { status: "planned" },
+  });
+  const sharedPath = `/redesign${hash}`;
+  const refreshedPath = `/redesign${waterRedesignHash({ "PET-S-05": { status: "completed" }, "SORT-S-01": { status: "completed" } })}`;
+
+  await page.goto("/audit", { waitUntil: "networkidle" });
+  await page.getByLabel("Barcode and yearly units").fill("demo-water\ndemo-yogurt");
+  await page.getByRole("button", { name: "Run audit", exact: true }).click();
+  await expect(page.getByText("2 of 2 products checked. 2 graded.", { exact: true })).toBeVisible();
+  await page.getByLabel("Audit name", { exact: true }).fill("Sleeve review");
+  await page.getByRole("button", { name: "Save audit", exact: true }).click();
+
+  const results = page.getByRole("region", { name: "Catalogue results table" });
+  const water = results.getByRole("row", { name: /Sparkling water/ });
+  const saveLink = page.getByRole("button", { name: "Save link", exact: true });
+  const url = page.getByRole("textbox", { name: /^Redesign link for/ });
+  await results.getByRole("button", { name: "Link redesign for Yogurt" }).click();
+  await url.fill("javascript:alert(1)");
+  await saveLink.click();
+  await expect(page.getByText("Paste a valid PackGrade redesign link.")).toBeVisible();
+  await url.fill(sharedPath);
+  await saveLink.click();
+  await expect(page.getByText("This redesign is for demo-water. Select a link for demo-yogurt.")).toBeVisible();
+
+  await water.getByRole("button", { name: "Link redesign for Sparkling water" }).click();
+  await url.fill(`https://preview.example.org${sharedPath}`);
+  await saveLink.click();
+  await expect(water).toContainText("1 of 3 recorded tests completed");
+  await expect(water).toContainText("1 planned · 1 in progress");
+  await expect(page.getByText("1 of 2 products have a linked redesign. 1 of 3 recorded tests completed.")).toBeVisible();
+  const openLink = water.getByRole("link", { name: "Open redesign for Sparkling water" });
+  await expect(openLink).toHaveAttribute("href", sharedPath);
+
+  async function reopenAudit() {
+    await page.goto("/audit", { waitUntil: "networkidle" });
+    await page.getByText("Saved audits (1)", { exact: true }).click();
+    await page.getByRole("button", { name: "Open Sleeve review", exact: true }).click();
+  }
+
+  await reopenAudit();
+  await expect(water).toContainText("1 of 3 recorded tests completed");
+  await openLink.click();
+  await expect(page.getByText("Track sleeve tests (3 recorded)")).toBeVisible();
+  await reopenAudit();
+  await water.getByRole("button", { name: "Change link for Sparkling water" }).click();
+  await expect(url).toHaveValue(sharedPath);
+  await url.fill(refreshedPath);
+  await saveLink.click();
+  await expect(water).toContainText("2 of 2 recorded tests completed");
+  await expect(openLink).toHaveAttribute("href", refreshedPath);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  await water.getByRole("button", { name: "Change link for Sparkling water" }).click();
+  await page.getByRole("button", { name: "Remove link", exact: true }).click();
+  await expect(openLink).toHaveCount(0);
+  await expect(page.getByText("0 of 2 products have a linked redesign.")).toBeVisible();
+
+  await water.getByRole("button", { name: "Link redesign for Sparkling water" }).click();
+  await url.fill(sharedPath);
+  await saveLink.click();
+  await expect(openLink).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Remove Sleeve review", exact: true }).click();
+  await expect(openLink).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith("packgrade:audit-redesign:")))).toBe(false);
 });
 
 test("runs and reopens a 50-barcode catalogue without sending a single large batch", async ({ page }) => {
