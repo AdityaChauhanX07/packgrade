@@ -43,6 +43,8 @@ Use **What-if packaging fixes** in an audit’s results to preview individual re
 
 Choose **Save scenario** to keep a named set of fixes with its audit in this browser. The first scenario also saves the audit if needed. Open that audit, then choose an entry from **Saved scenarios** to restore its selections and projections. Removing an audit also removes its scenarios.
 
+Choose **Export checklist** on a saved scenario to download one CSV row per product with selected fixes, projected waste, and estimated annual savings. The annual savings field is blank when yearly units are missing. Use `implementation_status` to track progress in a spreadsheet.
+
 Open **Compare saved scenarios** after saving two scenarios with the same audit. The comparison lists fixes unique to each scenario and estimates each outcome with the audit’s original sales volumes. It leaves your current what-if selections in place.
 
 Open **Compare saved audits** after saving at least two. Grades are compared by barcode. The annual waste change uses the packaging and yearly volumes recorded in each audit, for barcodes with a grade and sales volume in both.

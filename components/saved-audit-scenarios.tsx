@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import type { AuditScenario } from "../lib/audit-scenario";
+import { scenarioChecklistCsv, type AuditScenario } from "../lib/audit-scenario";
+import { downloadCsv } from "../lib/csv";
 import { readSavedScenarios, scenarioPrefix, storeScenario, type SavedAudit, type SavedScenario } from "../lib/saved-audits";
 import { ScenarioComparison } from "./scenario-comparison";
 
@@ -66,6 +67,16 @@ export function SavedAuditScenarios({ audit, ensureAudit, selected, products, be
       : `Opened scenario “${scenario.name}” with the fixes still available in this audit.`);
   }
 
+  function exportChecklist(audit: SavedAudit, scenario: SavedScenario) {
+    const { csv, unavailable } = scenarioChecklistCsv(audit, scenario, products);
+    if (!csv) {
+      setNotice("This scenario has no available fixes to export.");
+      return;
+    }
+    downloadCsv("packgrade-scenario-checklist.csv", csv);
+    setNotice(unavailable ? "Exported the fixes still available for this scenario." : `Exported the checklist for “${scenario.name}”.`);
+  }
+
   function remove(scenario: SavedScenario) {
     if (!window.confirm(`Remove the saved scenario “${scenario.name}”?`)) return;
     try {
@@ -104,6 +115,8 @@ export function SavedAuditScenarios({ audit, ensureAudit, selected, products, be
                 <div className="tool-actions">
                   <button type="button" className="tool-button secondary" aria-label={`Open scenario ${scenario.name}`}
                     onClick={() => open(scenario)}>Open</button>
+                  <button type="button" className="tool-button secondary" aria-label={`Export checklist for ${scenario.name}`}
+                    onClick={() => exportChecklist(audit, scenario)}>Export checklist</button>
                   <button type="button" className="tool-button secondary" aria-label={`Remove scenario ${scenario.name}`}
                     onClick={() => remove(scenario)}>Remove</button>
                 </div>

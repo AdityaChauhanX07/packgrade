@@ -1,6 +1,8 @@
 import { annualTonnes, type AuditFixPlan, type AuditRow } from "./audit";
+import { formatCsv } from "./csv";
 import { applySwaps } from "./engine/fixes";
 import { gradePack } from "./engine/grade";
+import type { SavedAudit, SavedScenario } from "./saved-audits";
 
 function usablePlan(plan: AuditFixPlan | undefined): plan is AuditFixPlan {
   const parts = plan?.pack?.parts;
@@ -77,4 +79,28 @@ export function compareAuditScenarios(scenarios: readonly AuditScenario[], first
     return firstOnly.length || secondOnly.length ? [{ code: row.code, name: row.name, firstOnly, secondOnly }] : [];
   });
   return { first, second, differences };
+}
+
+export function scenarioChecklistCsv(audit: SavedAudit, scenario: SavedScenario, products: readonly AuditScenario[]) {
+  const selected = new Set(scenario.fixes);
+  const productsByCode = new Map(products.map((product) => [product.row.code, product]));
+  const projections = projectAudit(products, selected);
+  let matched = 0;
+
+  const records = projections.map(({ code, grade, wasteGrams, avoidedTonnes }) => {
+    const { row, options, plan, volume } = productsByCode.get(code)!;
+    const choices = options.filter(({ key }) => selected.has(key));
+    matched += choices.length;
+    const fixes = plan ? choices.map(({ label }) => label) : row.changes;
+    return [
+      code, row.name, fixes.join(" | "), row.grade, grade, volume, row.beforeGrams, wasteGrams, avoidedTonnes,
+      row.confidence, row.capturedAt ?? null, audit.name, audit.savedAt, scenario.name, scenario.savedAt, null,
+    ];
+  });
+  const header = [
+    "barcode", "product", "selected_fixes", "baseline_grade", "projected_grade", "units_per_year",
+    "non_recyclable_g_per_pack", "projected_non_recyclable_g_per_pack", "estimated_tonnes_avoided_per_year",
+    "confidence", "snapshot_captured_at", "audit", "audit_saved_at", "scenario", "scenario_saved_at", "implementation_status",
+  ];
+  return { csv: records.length ? formatCsv([header, ...records]) : null, unavailable: selected.size - matched };
 }

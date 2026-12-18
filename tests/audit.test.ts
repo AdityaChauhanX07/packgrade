@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { POST } from "../app/api/audit/route";
 import { auditCsv, auditLimit, parseCatalogue, summariseAudit, type AuditRow } from "../lib/audit";
-import { auditScenarios, compareAuditScenarios, projectAudit } from "../lib/audit-scenario";
+import { auditScenarios, compareAuditScenarios, projectAudit, scenarioChecklistCsv } from "../lib/audit-scenario";
 import { holdEstimatedWeights, planFixes } from "../lib/engine/fixes";
+import type { SavedAudit, SavedScenario } from "../lib/saved-audits";
 import { samples } from "../lib/samples";
 
 function request(codes: unknown) {
@@ -149,5 +150,38 @@ describe("audit what-if projections", () => {
       { code: "demo-chips", name: "Potato chips", firstOnly: [], secondOnly: ["Mono-material PP film"] },
     ]);
     expect(compareAuditScenarios(scenarios, first, [...first, first[0]]).differences).toEqual([]);
+  });
+
+  it("exports only saved fixes with each product’s projection, keeping zero and missing sales distinct", async () => {
+    const response = await POST(request(["demo-yogurt", "demo-water", "demo-chips"]));
+    const rows: AuditRow[] = (await response.text()).trim().split("\n").map((line) => JSON.parse(line));
+    const capturedAt = "2026-12-18T06:00:00.000Z";
+    rows[0] = { ...rows[0], code: "0123456", capturedAt };
+    rows.push({ code: "222222", name: "Legacy tray", status: "graded", grade: "D", score: 55,
+      beforeGrams: 10, afterGrams: 6, confidence: "low", changes: ["PP tray", "PP label"] });
+    const audit: SavedAudit = {
+      id: "audit", name: "Catalogue", savedAt: "2026-12-18T07:00:00.000Z", rows, entries: [
+        { code: "0123456", unitsPerYear: 100_000 }, { code: "demo-water", unitsPerYear: 0 },
+        { code: "demo-chips", unitsPerYear: 250 }, { code: "222222", unitsPerYear: null },
+      ],
+    };
+    const scenario: SavedScenario = { id: "scenario", name: "=Launch", savedAt: "2026-12-18T08:00:00.000Z",
+      fixes: ["0123456:0", "demo-water:2", "222222:all", "demo-yogurt:99"] };
+    const products = auditScenarios(rows, new Map(audit.entries.map(({ code, unitsPerYear }) => [code, unitsPerYear])));
+    const { csv, unavailable } = scenarioChecklistCsv(audit, scenario, products);
+    expect(unavailable).toBe(1);
+    if (!csv) throw new Error("Missing scenario checklist");
+
+    const [header, ...lines] = csv.trimEnd().split("\r\n");
+    const columns = header.replaceAll('"', "").split(",");
+    const records = lines.map((line) => Object.fromEntries(line.replaceAll('"', "").split(",").map((cell, index) => [columns[index], cell])));
+    expect(records).toMatchObject([
+      { barcode: "0123456", selected_fixes: "PP pot", units_per_year: "100000", snapshot_captured_at: capturedAt,
+        audit: "Catalogue", scenario: "'=Launch", scenario_saved_at: scenario.savedAt, implementation_status: "" },
+      { barcode: "demo-water", selected_fixes: "PP sleeve", units_per_year: "0", estimated_tonnes_avoided_per_year: "0" },
+      { barcode: "222222", selected_fixes: "PP tray | PP label", units_per_year: "", projected_grade: "", estimated_tonnes_avoided_per_year: "" },
+    ]);
+    expect(Number(records[0].estimated_tonnes_avoided_per_year)).toBeCloseTo(1.26);
+    expect(scenarioChecklistCsv(audit, { ...scenario, fixes: ["demo-yogurt:99"] }, products)).toEqual({ csv: null, unavailable: 1 });
   });
 });
