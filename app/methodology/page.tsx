@@ -6,6 +6,7 @@ import { confidenceLevels, confidenceWeights, gradeBands, shapeAdjustments } fro
 import { materialClasses, type Material } from "../../lib/engine/materials";
 import type { Shape } from "../../lib/engine/shapes";
 import { estimateWeight, parseQuantity } from "../../lib/engine/weights";
+import { GuidanceComparison } from "./guidance-comparison";
 
 export const metadata: Metadata = { title: "Grading methodology | PackGrade" };
 
@@ -27,6 +28,7 @@ export default function MethodologyPage() {
       <div className="report-title lookup-state">
         <h1>How PackGrade scores a pack</h1>
         <p className="report-note">A design-for-recycling estimate based on the mass and material of each packaging part.</p>
+        <a className="report-link" href="#guidance-check">Compare with RecyClass and APR guidance</a>
       </div>
 
       <section className="report-section" aria-labelledby="grade-method">
@@ -78,6 +80,8 @@ export default function MethodologyPage() {
           <li>Unknown materials generally score 0%. Gas and no-material entries are excluded from the mass.</li>
         </ul>
       </section>
+
+      <GuidanceComparison />
 
       <section className="report-section" aria-labelledby="weights-heading">
         <h2 id="weights-heading">Weights and confidence</h2>
@@ -132,8 +136,8 @@ export default function MethodologyPage() {
         <ul className="method-list">
           <li><a href="https://openfoodfacts.github.io/openfoodfacts-server/dev/explain-packaging-data/">Open Food Facts packaging data guide</a></li>
           <li><a href="https://eur-lex.europa.eu/eli/reg/2025/40/oj/eng">Regulation (EU) 2025/40, Annex II</a></li>
-          <li><a href="https://recyclass.eu/recyclability/design-for-recycling-guidelines/">RecyClass design-for-recycling guidelines</a></li>
-          <li><a href="https://plasticsrecycling.org/apr-design-guide/">APR Design Guide for Plastics Recyclability</a></li>
+          <li><a href="https://recyclass.eu/protocols-guidelines/design-for-recycling-guidelines/packaging/">RecyClass design-for-recycling guidelines</a></li>
+          <li><a href="https://plasticsrecycling.org/apr-design-hub/apr-design-guide-overview/">APR Design Guide for Plastics Recyclability</a></li>
         </ul>
       </section>
     </main>

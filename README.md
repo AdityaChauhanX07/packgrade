@@ -55,7 +55,7 @@ Open **Compare saved audits** after saving at least two. Grades are compared by 
 
 Choose **Export comparison CSV** to download one row per barcode with the selected audit names, dates, grades and waste estimates. The matched annual totals and change columns are blank for barcodes outside the annual comparison. When opening the CSV in a spreadsheet, import the barcode column as text to retain leading zeroes.
 
-The grading assumptions, weight examples and sources are available at `/methodology`.
+The grading assumptions and weight examples are available at `/methodology`, along with a [comparison against RecyClass and APR guidance](https://packgrade-arbiter.vercel.app/methodology#guidance-check) for a PET bottle, PP film and a PET tray.
 
 ## Deployment
 
