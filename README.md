@@ -35,7 +35,7 @@ The server spaces uncached requests five seconds apart and honours upstream retr
 
 Every graded report includes a simulator for changing shape, material, count and weight. Suggested drop-ins keep the original effective weights so the comparison isolates material changes.
 
-For sleeves on PET bottles, enter the coverage, bottle body volume and finished sleeve’s float-test result to see when APR calls for further testing. These checks sit alongside the grade and are saved in redesign links.
+For sleeves on PET bottles, enter the bottle body volume and the finished sleeve’s float-test result. Record APR sleeve coverage and RecyClass non-PET surface coverage separately to compare their sorting guidance. The measurements are saved in redesign links.
 
 Use **Copy redesign link** in a simulator to share the original pack and the modified parts. The link includes the packaged inputs, so the saved redesign opens without a fresh product lookup.
 

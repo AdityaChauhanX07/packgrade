@@ -63,16 +63,21 @@ describe("shareable redesigns", () => {
   it("round-trips a sleeve’s measurements and test result in the redesign", () => {
     const original = sample("demo-water");
     const parts = [...original.parts];
-    parts[2] = { ...parts[2], sleeve: { coverage: "0", bottleSize: "up-to-550", floatResult: "floats" } };
+    parts[2] = { ...parts[2], sleeve: { coverage: "0", recyClassCoverage: "52.5", bottleSize: "over-500-up-to-550", floatResult: "floats" } };
     const link = createRedesignHash({ product: original, original, design: { ...original, parts } });
     if (!("hash" in link)) throw new Error(link.error);
     const saved = readRedesignHash(link.hash);
 
-    expect(saved?.design.parts[2].sleeve).toEqual({ coverage: 0, bottleSize: "up-to-550", floatResult: "floats" });
+    expect(saved?.design.parts[2].sleeve).toEqual({ coverage: 0, recyClassCoverage: 52.5, bottleSize: "over-500-up-to-550", floatResult: "floats" });
     expect(saved?.original.parts[2].sleeve).toBeUndefined();
     const data = JSON.parse(Buffer.from(link.hash.slice("#design=".length), "base64url").toString());
+    const dataHash = () => "#design=" + Buffer.from(JSON.stringify(data)).toString("base64url");
+    data.design[2][6].recyClassCoverage = 101;
+    expect(readRedesignHash(dataHash())).toBeNull();
+    data.design[2][6] = { coverage: 0, bottleSize: "up-to-550", floatResult: "floats" };
+    expect(readRedesignHash(dataHash())?.design.parts[2].sleeve).toEqual({ coverage: 0, bottleSize: "up-to-550", floatResult: "floats" });
     data.design[2][6].floatResult = "invalid";
-    expect(readRedesignHash("#design=" + Buffer.from(JSON.stringify(data)).toString("base64url"))).toBeNull();
+    expect(readRedesignHash(dataHash())).toBeNull();
   });
 
   it("rejects invalid input instead of copying a link that silently uses a fallback", () => {

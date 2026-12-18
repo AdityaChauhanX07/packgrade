@@ -58,23 +58,34 @@ test("shares the PET sleeve checks and clears a float result when the film chang
   });
   await page.goto("/p/demo-water");
   const checks = page.getByRole("group", { name: "PET bottle sleeve checks" });
-  const coverage = checks.getByRole("spinbutton", { name: "Sleeve coverage (%)" });
+  const apr = checks.getByRole("region", { name: "APR", exact: true });
+  const recyClass = checks.getByRole("region", { name: "RecyClass", exact: true });
+  const coverage = apr.getByRole("spinbutton", { name: "APR sleeve coverage (%)" });
+  const recyClassCoverage = recyClass.getByRole("spinbutton", { name: "RecyClass non-PET coverage (%)" });
   const volume = checks.getByRole("combobox", { name: "Bottle body volume" });
   const floatTest = checks.getByRole("combobox", { name: "Float test in water" });
   const share = page.getByRole("button", { name: "Copy redesign link" });
 
-  await coverage.fill("101");
-  await expect(coverage).toHaveAttribute("aria-invalid", "true");
+  await recyClassCoverage.fill("101");
+  await expect(recyClassCoverage).toHaveAttribute("aria-invalid", "true");
   await share.click();
   await expect(page.getByText("Enter sleeve coverage from 0 to 100% before sharing.")).toBeVisible();
+  await recyClassCoverage.fill("52");
+  await expect(recyClass).toContainText("Select whether the bottle is above 500 mL");
+  await expect(recyClass).toContainText("lists PETG sleeves as incompatible");
+  await coverage.fill("53");
+  await volume.selectOption("up-to-500");
+  await expect(apr).toContainText("within APR’s 55% preferred limit");
+  await expect(recyClass).toContainText("exceeds RecyClass’s 50% guideline");
+  await volume.selectOption("over-500-up-to-550");
+  await expect(recyClass).toContainText("within RecyClass’s 70% guideline");
   await coverage.fill("65");
-  await expect(checks).toContainText("Select the bottle body volume");
-  await volume.selectOption("up-to-550");
   await floatTest.selectOption("floats");
   await page.getByRole("button", { name: "Apply suggested fixes" }).click();
   await expect(coverage).toHaveValue("65");
+  await expect(recyClassCoverage).toHaveValue("52");
   await expect(floatTest).toHaveValue("");
-  await expect(checks).toContainText("SORT-S-01");
+  await expect(apr).toContainText("SORT-S-01");
 
   await floatTest.selectOption("sinks");
   await expect(checks).toContainText("PET-CG-02");
@@ -82,10 +93,13 @@ test("shares the PET sleeve checks and clears a float result when the film chang
   await share.click();
   await page.goto(await page.getByRole("textbox", { name: "Redesign link" }).inputValue());
   await expect(coverage).toHaveValue("65");
-  await expect(volume).toHaveValue("up-to-550");
+  await expect(recyClassCoverage).toHaveValue("52");
+  await expect(volume).toHaveValue("over-500-up-to-550");
   await expect(floatTest).toHaveValue("sinks");
-  await expect(checks).toContainText("SORT-S-01");
-  await expect(checks).toContainText("PET-CG-02");
+  await expect(apr).toContainText("SORT-S-01");
+  await expect(apr).toContainText("PET-CG-02");
+  await expect(recyClass).toContainText("within RecyClass’s 70% guideline");
+  await expect(recyClass).toContainText("denser than 1 g/cm³ as incompatible");
 });
 
 test("distinguishes missing packaging, unknown barcodes and upstream outages", async ({ page, request }) => {

@@ -620,11 +620,25 @@ footer {
   background: #e7eae4;
 }
 
-.simulator-sleeve-fields {
+.simulator-sleeve-fields,
+.sleeve-guide-comparison {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: 0.65rem;
   margin-top: 0.6rem;
+}
+
+.sleeve-guide-comparison {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
+.sleeve-guide-comparison section {
+  background: var(--paper);
+  padding: 0.75rem;
+}
+
+.sleeve-guide-comparison h4 {
+  margin: 0 0 0.55rem;
 }
 
 .simulator-sleeve .sleeve-source {
