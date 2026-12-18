@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { compareLimit } from "../lib/compare";
+import { quantityLabel } from "../lib/units";
 import type { SearchMatch } from "../lib/search";
 import { GradeBadge, percent } from "./grade-display";
 
@@ -32,7 +33,7 @@ export function ProductMatches({ matches }: { matches: readonly SearchMatch[] })
                 <li key={match.code}>
                   <div className="search-match-name">
                     <Link href={`/p/${match.code}`} prefetch={false}>{match.name}</Link>
-                    <span>{[match.brands, match.quantity, match.code].filter(Boolean).join(" · ")}</span>
+                    <span>{[match.brands, quantityLabel(match.quantity), match.code].filter(Boolean).join(" · ")}</span>
                   </div>
                   <div className="search-match-grade">
                     {match.grade && match.score !== null && <>
@@ -58,8 +59,9 @@ export function ProductMatches({ matches }: { matches: readonly SearchMatch[] })
             {ungraded.map(({ code, name, quantity }) => <li key={code}>
               <div className="search-match-name">
                 <Link href={`/p/${code}`} prefetch={false}>{name}</Link>
-                <span>{[quantity, code].filter(Boolean).join(" · ")}</span>
+                <span>{[quantityLabel(quantity), code].filter(Boolean).join(" · ")}</span>
               </div>
+              <span className="status-tag no-drop-in">No packaging data</span>
             </li>)}
           </ul>
         </section>}

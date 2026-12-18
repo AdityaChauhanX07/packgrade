@@ -11,12 +11,12 @@ import { materialTaxonomy, shapeTaxonomy } from "../lib/engine/taxonomy";
 import { positiveNumber } from "../lib/engine/weights";
 import { redesignReviewHtml } from "../lib/redesign-review";
 import { createRedesignHash, redesignInputError, weightInput, type RedesignProduct } from "../lib/redesign";
-import { petSleeveIndexes } from "../lib/sleeve-guidance";
-import { evidenceUrl, sleeveProtocols, type SleeveProtocol } from "../lib/sleeve-tests";
+import { petSleeveIndexes, sleeveBottleSizes } from "../lib/sleeve-guidance";
+import { evidenceUrl, sleeveProtocols, sleeveTestStatuses, type SleeveProtocol } from "../lib/sleeve-tests";
 import materials from "../lib/taxonomy/materials.json";
 import shapes from "../lib/taxonomy/shapes.json";
 import { GradeBadge, GradeLadder, grams, percent } from "./grade-display";
-import { MassMap, partWaste } from "./mass-map";
+import { MassMap, partLabels, partWaste } from "./mass-map";
 import { ReportConfidence } from "./report-confidence";
 import { SleeveCheck } from "./sleeve-check";
 
@@ -38,7 +38,12 @@ type Props = {
 };
 
 type Notice = { message: string; link?: string };
-type ClearedRecord = { label: string; evidence?: string };
+type ClearedRecord = { label: string; value?: string; evidence?: string };
+type MaterialChange = { from: string; to: string };
+
+function materialLabel(part: PackagingPart) {
+  return materialTaxonomy.resolve(part.material)?.name.split(/\s*-\s+/)[0] ?? "unspecified material";
+}
 
 function clearOutdatedSleeveDetails(previous: PackagingPart, part: PackagingPart) {
   if (!part.sleeve || previous === part) return part;
@@ -47,6 +52,15 @@ function clearOutdatedSleeveDetails(previous: PackagingPart, part: PackagingPart
     return { ...part, sleeve: { ...part.sleeve, floatResult: undefined, tests: undefined } };
   }
   return part;
+}
+
+function CompatibilityExplanation({ part }: { part: GradedPart }) {
+  const base = materialClasses[part.material];
+  return (
+    <Link href="/methodology#shape-contamination">
+      The PET bottle compatibility rule sets {base.name} to {percent(part.share)} even though its base score is {percent(base.share)}.
+    </Link>
+  );
 }
 
 function RuleTrace({ part }: { part: GradedPart }) {
@@ -58,7 +72,9 @@ function RuleTrace({ part }: { part: GradedPart }) {
       {base !== part.share && <span> · {percent(base)} base score</span>}
       <ul className="rule-trace">
         <li><Link href={`/methodology#material-${part.material}`}>{part.reasons[0]}</Link></li>
-        {applied.map(([key, { reason }]) => <li key={key}><Link href={`/methodology#shape-${key}`}>{reason}</Link></li>)}
+        {applied.map(([key, { reason }]) => <li key={key}>
+          {key === "contamination" ? <CompatibilityExplanation part={part} /> : <Link href={`/methodology#shape-${key}`}>{reason}</Link>}
+        </li>)}
       </ul>
     </>
   );
@@ -69,11 +85,14 @@ export function PackSimulator({ product, details, brands, pack, original, dropIn
   const [design, setDesign] = useState(startDesign);
   const [selected, setSelected] = useState(dropIns[0]?.partIndex ?? original.parts[0]?.index ?? 0);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [pending, setPending] = useState<{ design: Pack; cleared: ClearedRecord[]; carriesForward: string[] } | null>(null);
+  const [pending, setPending] = useState<{ design: Pack; cleared: ClearedRecord[]; carriesForward: string[]; material?: MaterialChange } | null>(null);
   const confirm = useRef<HTMLDialogElement>(null);
   const revised = gradePack(design);
   const byIndex = new Map(revised.parts.map((part) => [part.index, part]));
   const sleeveIndexes = petSleeveIndexes(revised);
+  const labels = partLabels(original.parts);
+  const unspecified = new Set(revised.warnings.filter(({ code }) => code === "unspecified").map(({ partIndex }) => partIndex));
+  const tentativeFixes = original.confidence.level === "low";
   const selectedPart = design.parts[selected];
   const selectedRow = byIndex.get(selected);
   const originalPart = original.parts.find(({ index }) => index === selected);
@@ -97,16 +116,21 @@ export function PackSimulator({ product, details, brands, pack, original, dropIn
   function change(next: Pack) {
     const cleared: ClearedRecord[] = [];
     const carriesForward: string[] = [];
+    const materialChanges: MaterialChange[] = [];
     const parts = next.parts.map((candidate, index) => {
       const previous = design.parts[index];
       const part = clearOutdatedSleeveDetails(previous, candidate);
       const measurements = previous.sleeve;
       const retained = part.sleeve;
       if (part === candidate || !measurements) return part;
-      if (measurements.floatResult && !retained?.floatResult) cleared.push({ label: "Float test in water" });
+      const start = cleared.length;
+      if (measurements.floatResult && !retained?.floatResult) {
+        cleared.push({ label: "Float test in water", value: measurements.floatResult === "floats" ? "Floats" : "Sinks" });
+      }
       for (const [id, record] of Object.entries(measurements.tests ?? {})) {
         if (record.status || record.evidence?.trim()) {
-          cleared.push({ label: sleeveProtocols[id as SleeveProtocol].label, evidence: record.evidence });
+          cleared.push({ label: sleeveProtocols[id as SleeveProtocol].label, evidence: record.evidence,
+            value: record.status && sleeveTestStatuses[record.status] });
         }
       }
       const fields = [
@@ -116,17 +140,21 @@ export function PackSimulator({ product, details, brands, pack, original, dropIn
       ] as const;
       for (const [key, label] of fields) {
         if (measurements[key] !== undefined) {
-          if (retained?.[key] !== undefined) {
-            carriesForward.push(key === "bottleSize" ? label : `${label} (${measurements[key]}%)`);
-          } else {
-            cleared.push({ label });
-          }
+          const value = key === "bottleSize" && measurements.bottleSize
+            ? sleeveBottleSizes[measurements.bottleSize] : `${measurements[key]}%`;
+          if (retained?.[key] !== undefined) carriesForward.push(`${label} (${value})`);
+          else cleared.push({ label, value });
         }
       }
+      const from = materialLabel(previous);
+      const to = materialLabel(part);
+      if (cleared.length > start) materialChanges.push({ from, to });
       return part;
     });
     setNotice(null);
-    if (cleared.length) setPending({ design: { ...next, parts }, cleared, carriesForward });
+    const single = materialChanges.length === 1 ? materialChanges[0] : undefined;
+    const material = single && single.from !== single.to ? single : undefined;
+    if (cleared.length) setPending({ design: { ...next, parts }, cleared, carriesForward, material });
     else setDesign({ ...next, parts });
   }
 
@@ -170,10 +198,10 @@ export function PackSimulator({ product, details, brands, pack, original, dropIn
     <section className="workbench simulator" aria-label={readOnly ? "Shared redesign" : "Redesign simulator"}>
       <header className="report-summary workbench-heading">
         <div className="report-title">
-          <p className="spec-label">{details}</p>
+          <p className="spec-label pack-details">{details}</p>
           <h1>{product.name}</h1>
           {brands && <p className="report-note">{brands}</p>}
-          <p className="report-note">Design-for-recycling estimate · <Link href="/methodology">How grades work</Link></p>
+          <p className="report-note">Design-for-recycling estimate, not a certification · <Link href="/methodology">How grades work</Link></p>
           <ReportConfidence confidence={revised.confidence} />
           <div className="tool-actions workbench-actions">
             {!readOnly && <button type="button" className="tool-button secondary" onClick={share}>Copy redesign link</button>}
@@ -200,12 +228,12 @@ export function PackSimulator({ product, details, brands, pack, original, dropIn
             <div className="part-picker" role="group" aria-label="Packaging parts">
               {original.parts.map((part) => (
                 <button key={part.index} type="button" aria-pressed={part.index === selected} onClick={() => setSelected(part.index)}>
-                  {part.shapeName}
+                  {labels.get(part.index)}
                 </button>
               ))}
             </div>
             <label className="material-control">
-              {originalPart?.shapeName ?? "Part"} material
+              {labels.get(selected) ?? "Part"} material
               <select value={materialTaxonomy.resolve(selectedPart.material)?.id ?? ""}
                 onChange={(event) => update(selected, { material: event.currentTarget.value })}>
                 <option value="">Unspecified</option>
@@ -218,37 +246,50 @@ export function PackSimulator({ product, details, brands, pack, original, dropIn
             <div>
               <span className="spec-label">Grade · Recyclable share</span>
               <div className="outcome-values">
-                {original.grade && original.score !== null && <span><GradeBadge grade={original.grade} /> {percent(original.score)}</span>}
-                <span aria-hidden>→</span>
+                {didChange && original.grade && original.score !== null && <>
+                  <span><GradeBadge grade={original.grade} /> {percent(original.score)}</span>
+                  <span aria-hidden>→</span>
+                </>}
                 {revised.grade && revised.score !== null ? <span><GradeBadge grade={revised.grade} /> {percent(revised.score)}</span> : <span>Ungraded</span>}
               </div>
               {gain !== 0 && revised.score !== null && <span className="outcome-delta">{points.format(gain)} pts</span>}
             </div>
             <div>
               <span className="spec-label">Non-recyclable per pack</span>
-              <div className="outcome-values">{grams(beforeWaste)} <span aria-hidden>→</span> {grams(waste)}</div>
+              <div className="outcome-values">
+                {didChange && <><span>{grams(beforeWaste)}</span> <span aria-hidden>→</span></>}
+                <span>{grams(waste)}</span>
+              </div>
               {Math.abs(signedWaste) >= 0.005 && <span className="outcome-delta">{signedWaste < 0 ? "−" : "+"}{grams(Math.abs(signedWaste))}</span>}
             </div>
+            {!didChange && !readOnly && <p className="outcome-note">No changes yet</p>}
           </div>
 
           {!readOnly && selectedRow && <div className="workbench-rule">
             <p className="spec-label">Rule that scored it</p>
             <RuleTrace part={selectedRow} />
-            {originalPart && originalPart.share !== selectedRow.share && (
-              <details><summary>Original · {percent(originalPart.share)}</summary><RuleTrace part={originalPart} /></details>
-            )}
+            {originalPart && originalPart.share !== selectedRow.share && <div className="original-rule">
+              <strong>Original part rule</strong>
+              {originalPart.reasons.includes(shapeAdjustments.contamination.reason)
+                ? <p><CompatibilityExplanation part={originalPart} /></p>
+                : <RuleTrace part={originalPart} />}
+            </div>}
           </div>}
         </aside>
       </div>
 
       {!readOnly && <div className="tool-actions workbench-tools">
-        {dropIns.length > 0 && <button type="button" className="tool-button"
-          onClick={() => change(applySwaps(design, dropIns))}>Apply suggested fixes</button>}
+        {dropIns.length > 0 && <button type="button" className={`tool-button${tentativeFixes ? " secondary" : ""}`}
+          aria-describedby={tentativeFixes ? "fix-confidence-note" : undefined}
+          onClick={() => change(applySwaps(design, dropIns))}>{tentativeFixes ? "Preview suggested fixes" : "Apply suggested fixes"}</button>}
         <button type="button" className="tool-button secondary" onClick={() => {
           setNotice(null);
           setDesign(startDesign());
         }}>{initialDesign ? "Reset to shared design" : "Reset"}</button>
         {dropIns.length > 0 && <span>Suggested: {dropIns.map(({ label }) => label).join(", ")}</span>}
+        {dropIns.length > 0 && tentativeFixes && <p id="fix-confidence-note" className="confidence-warning">
+          This preview assumes the recorded materials are correct. Verify the unspecified parts before choosing a change.
+        </p>}
       </div>}
 
       {sleeveIndexes.size > 0 && <nav className="workbench-nav" aria-label="Workbench sections">
@@ -269,9 +310,10 @@ export function PackSimulator({ product, details, brands, pack, original, dropIn
           const row = byIndex.get(index);
           return (
             <div className="part-detail" key={index}>
-              <fieldset className="simulator-part" data-selected={!readOnly && index === selected}>
+              <fieldset className="simulator-part" data-selected={!readOnly && index === selected} data-unspecified={unspecified.has(index)}>
                 <legend>
-                  {baseline.shapeName}
+                  {labels.get(index)}
+                  {row?.weightSource === "estimated" && <small className="status-tag">Estimated weight · {grams(row.unitGrams)} per part</small>}
                   {row && baseline.materialId !== row.materialId && <small>Originally {baseline.materialName}</small>}
                 </legend>
                 {readOnly ? <p>{row ? `${row.materialName} · ${row.units} × ${grams(row.unitGrams)}` : "Excluded from the estimate"}</p> : <>
@@ -302,7 +344,6 @@ export function PackSimulator({ product, details, brands, pack, original, dropIn
                         weight_specified: event.currentTarget.value || undefined, weight_measured: undefined,
                         weight: undefined, estimatedUnitGrams: undefined,
                       })} />
-                    {row?.weightSource === "estimated" && <small>Using an estimate of {grams(row.unitGrams)}.</small>}
                   </label>
                 </>}
                 <div className="part-score">
@@ -343,17 +384,21 @@ export function PackSimulator({ product, details, brands, pack, original, dropIn
       )}
 
       <dialog ref={confirm} className="swap-dialog" aria-labelledby="swap-heading" onClose={() => setPending(null)}>
-        <h2 id="swap-heading">Clear sleeve records and apply the change?</h2>
+        <h2 id="swap-heading">{pending?.material
+          ? `Change the sleeve from ${pending.material.from} to ${pending.material.to}?`
+          : "Clear sleeve records and apply the change?"}</h2>
         {pending && <>
           <p>These records belong to the current sleeve and will be cleared.</p>
-          <ul>{pending.cleared.map(({ label, evidence }, index) => {
+          <ul>{pending.cleared.map(({ label, value, evidence }, index) => {
             const url = evidenceUrl(evidence);
-            return <li key={index}>{label}{url ? <> · <a href={url} target="_blank" rel="noreferrer">Evidence link</a></> : evidence && " · Evidence entry"}</li>;
+            return <li key={index}>{label}{value && <> · Result: <strong>{value}</strong></>}{url ? <> · <a href={url} target="_blank" rel="noreferrer">Evidence link</a></> : evidence && " · Evidence entry"}</li>;
           })}</ul>
           {pending.carriesForward.length > 0 && <p>Carried forward: {pending.carriesForward.join(", ")}.</p>}
           <form method="dialog" className="tool-actions">
-            <button type="submit" className="tool-button secondary" autoFocus>Cancel</button>
-            <button type="submit" className="tool-button" onClick={() => setDesign(pending.design)}>Clear and apply</button>
+            <button type="submit" className="tool-button secondary" autoFocus>{pending.material
+              ? `Keep ${pending.material.from} and its records` : "Cancel"}</button>
+            <button type="submit" className="tool-button" onClick={() => setDesign(pending.design)}>{pending.material
+              ? `Switch to ${pending.material.to} and clear records` : "Clear and apply"}</button>
           </form>
         </>}
       </dialog>

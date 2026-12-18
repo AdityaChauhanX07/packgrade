@@ -39,6 +39,11 @@ test("supports keyboard lookup and applies then resets a packaging fix on mobile
   await barcode.fill("3017620422003");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Nutella", exact: true })).toBeVisible();
+  await expect(page.locator(".pack-details")).toContainText("400 g ℮");
+  await expect(page.getByText("Estimated weight · 30 g per part")).toBeVisible();
+  await expect(page.locator('.simulator-part[data-unspecified="true"]').first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Preview suggested fixes" })).toBeVisible();
+  await expect(page.getByText("The original pack has low-confidence data.", { exact: false })).toBeVisible();
 
   await page.goto("/p/demo-water", { waitUntil: "networkidle" });
   const simulator = page.getByRole("region", { name: "Redesign simulator" });
@@ -48,9 +53,12 @@ test("supports keyboard lookup and applies then resets a packaging fix on mobile
   await expect(sleeve).toHaveAttribute("aria-pressed", "true");
   await expect(simulator.getByRole("combobox", { name: "Sleeve material" })).toBeVisible();
   const redesign = simulator.locator(".workbench-outcome");
+  await expect(redesign).toContainText("No changes yet");
+  expect((await redesign.innerText()).match(/78%/g)).toHaveLength(1);
   await tabTo(page, simulator.getByRole("button", { name: "Apply suggested fixes" }));
   await page.keyboard.press("Enter");
   await expect(redesign).toContainText("89.4%");
+  await expect(simulator.locator(".original-rule")).toContainText("sets PETG to 0% even though its base score is 10%");
   await page.keyboard.press("Tab");
   await expect(simulator.getByRole("button", { name: "Reset", exact: true })).toBeFocused();
   await page.keyboard.press("Space");
@@ -64,8 +72,8 @@ test("shares the PET sleeve checks and clears a float result when the film chang
   });
   await page.goto("/p/demo-water");
   const checks = page.getByRole("group", { name: "PET bottle sleeve checks" });
-  const apr = checks.getByRole("region", { name: "APR", exact: true });
-  const recyClass = checks.getByRole("region", { name: "RecyClass", exact: true });
+  const apr = checks.getByRole("row", { name: /^APR sleeve coverage/ });
+  const recyClass = checks.getByRole("row", { name: /^RecyClass non-PET coverage/ });
   const coverage = apr.getByRole("spinbutton", { name: "APR sleeve coverage (%)" });
   const recyClassCoverage = recyClass.getByRole("spinbutton", { name: "RecyClass non-PET coverage (%)" });
   const volume = checks.getByRole("combobox", { name: "Bottle body volume" });
@@ -81,7 +89,7 @@ test("shares the PET sleeve checks and clears a float result when the film chang
   await expect(page.getByText("Enter sleeve coverage from 0 to 100% before downloading the review.")).toBeVisible();
   await recyClassCoverage.fill("52");
   await expect(recyClass).toContainText("Select whether the bottle is above 500 mL");
-  await expect(recyClass).toContainText("lists PETG sleeves as incompatible");
+  await expect(checks).toContainText("lists PETG sleeves as incompatible");
   await coverage.fill("53");
   await volume.selectOption("up-to-500");
   await expect(apr).toContainText("within APR’s 55% preferred limit");
@@ -92,11 +100,12 @@ test("shares the PET sleeve checks and clears a float result when the film chang
   await floatTest.selectOption("floats");
   await page.getByRole("button", { name: "Apply suggested fixes" }).click();
   const confirmation = page.getByRole("dialog");
-  await expect(confirmation).toContainText("Float test in water");
-  await confirmation.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirmation).toContainText("Change the sleeve from PETG to PP 5?");
+  await expect(confirmation).toContainText("Result: Floats");
+  await confirmation.getByRole("button", { name: "Keep PETG and its records" }).click();
   await expect(floatTest).toHaveValue("floats");
   await page.getByRole("button", { name: "Apply suggested fixes" }).click();
-  await confirmation.getByRole("button", { name: "Clear and apply" }).click();
+  await confirmation.getByRole("button", { name: "Switch to PP 5 and clear records" }).click();
   await expect(coverage).toHaveValue("65");
   await expect(recyClassCoverage).toHaveValue("52");
   await expect(floatTest).toHaveValue("");
@@ -114,9 +123,9 @@ test("shares the PET sleeve checks and clears a float result when the film chang
   await expect(volume).toHaveValue("over-500-up-to-550");
   await expect(floatTest).toHaveValue("sinks");
   await expect(apr).toContainText("SORT-S-01");
-  await expect(apr).toContainText("PET-CG-02");
+  await expect(checks).toContainText("PET-CG-02");
   await expect(recyClass).toContainText("within RecyClass’s 70% guideline");
-  await expect(recyClass).toContainText("denser than 1 g/cm³ as incompatible");
+  await expect(checks).toContainText("denser than 1 g/cm³ as incompatible");
 
   const pending = page.waitForEvent("download");
   await downloadReview.click();
@@ -150,19 +159,18 @@ test("tracks sleeve tests and exports their evidence from a shared redesign", as
     Object.defineProperty(navigator, "clipboard", { value: undefined });
   });
   await page.goto("/p/demo-water");
-  const tracker = page.getByText("Track sleeve tests", { exact: false });
-  const floatTest = page.getByRole("group", { name: "PET-S-05 sink or float test" });
+  const tracker = page.getByRole("region", { name: "Sleeve tests" });
+  const floatTest = tracker.getByRole("row", { name: /^PET-S-05 sink or float test/ });
   const status = floatTest.getByRole("combobox", { name: "Status" });
   const evidence = floatTest.getByRole("textbox", { name: "Evidence link" });
   const url = "https://example.org/lab-report?test=float&sample=3";
 
-  await tracker.click();
   await status.selectOption("completed");
   await page.getByRole("combobox", { name: "Float test in water" }).selectOption("sinks");
   await expect(status).toHaveValue("completed");
   await page.getByRole("button", { name: "Apply suggested fixes" }).click();
   await expect(page.getByRole("dialog")).toContainText("PET-S-05");
-  await page.getByRole("button", { name: "Clear and apply" }).click();
+  await page.getByRole("button", { name: "Switch to PP 5 and clear records" }).click();
   await expect(status).toHaveValue("");
   await status.selectOption("completed");
   await evidence.fill("javascript:alert(1)");
@@ -172,15 +180,14 @@ test("tracks sleeve tests and exports their evidence from a shared redesign", as
   await expect(page.getByText("Enter a valid HTTP or HTTPS evidence link before sharing.")).toBeVisible();
   await evidence.fill(url);
   await expect(floatTest.getByRole("link", { name: "Open evidence for PET-S-05" })).toHaveAttribute("href", url);
-  const sorting = page.getByRole("group", { name: "Sorting Evaluation Protocol (PDF)", exact: true });
+  const sorting = tracker.getByRole("row", { name: /^Sorting Evaluation Protocol/ });
   await sorting.getByRole("combobox", { name: "Status" }).selectOption("in-progress");
 
   await share.click();
   await page.goto(await page.getByRole("textbox", { name: "Redesign link" }).inputValue());
   await expect(page.getByRole("link", { name: "Open evidence for PET-S-05" })).toHaveAttribute("href", url);
   await page.getByRole("button", { name: "Edit a copy" }).click();
-  await expect(tracker).toHaveText("Track sleeve tests (2 recorded)");
-  await tracker.click();
+  await expect(tracker).toContainText("2 recorded");
   await expect(status).toHaveValue("completed");
   await expect(evidence).toHaveValue(url);
   await expect(sorting.getByRole("combobox", { name: "Status" })).toHaveValue("in-progress");
@@ -230,5 +237,7 @@ test("opens a packaging comparison from two name search results", async ({ page 
   const comparison = page.locator(".compare-table thead");
   await expect(comparison).toContainText("Coca-Cola Original");
   await expect(comparison).toContainText("Coca-Cola Light");
+  await expect(page.getByText("Pack sizes differ.", { exact: true })).toBeVisible();
+  await expect(page.locator(".compare-share-track")).toHaveCount(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

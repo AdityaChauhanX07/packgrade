@@ -3,6 +3,8 @@ import { percent } from "../lib/units";
 
 export { grams, percent } from "../lib/units";
 
+export const confidenceLabels = { low: "Low confidence", medium: "Medium confidence", high: "High confidence" } as const;
+
 export function GradeBadge({ grade }: { grade: Grade }) {
   return <span className="grade-badge" data-grade={grade} aria-label={`Grade ${grade}`}>{grade}</span>;
 }

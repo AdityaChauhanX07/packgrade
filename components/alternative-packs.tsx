@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Alternatives } from "../lib/alternatives";
+import type { GradeReport } from "../lib/engine/grade";
+import { quantityLabel } from "../lib/units";
 import { comparisonPath } from "../lib/compare";
 import { GradeBadge, grams, percent } from "./grade-display";
 
@@ -16,7 +18,7 @@ const explanations = {
 
 const points = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
 
-export function AlternativePacks({ code }: { code: string }) {
+export function AlternativePacks({ code, confidence }: { code: string; confidence: GradeReport["confidence"]["level"] }) {
   const active = useRef<AbortController | null>(null);
   const [loading, setLoading] = useState(false);
   const [alternatives, setAlternatives] = useState<Alternatives | null>(null);
@@ -50,6 +52,9 @@ export function AlternativePacks({ code }: { code: string }) {
   return (
     <section className="report-section" aria-labelledby="alternatives-heading">
       <h2 id="alternatives-heading">Better-packaged alternatives</h2>
+      {(confidence === "low" || (alternatives?.state === "matches" && alternatives.confidence === "low")) && (
+        <p className="tool-intro confidence-warning">The original pack has low-confidence data. Verify its parts before acting on the comparison.</p>
+      )}
       {!alternatives && (
         <>
           <p className="tool-intro">Look for comparable pack sizes in the same category with a higher estimated recyclable share.</p>
@@ -66,15 +71,12 @@ export function AlternativePacks({ code }: { code: string }) {
             Category {alternatives.category.replace(/^en:/, "").replaceAll("-", " ")}.
             Estimates use Open Food Facts search records. Open a report to see the current barcode record.
           </p>
-          {alternatives.confidence === "low" && (
-            <p className="tool-intro confidence-warning">The original pack has low-confidence data. Verify its parts before acting on the comparison.</p>
-          )}
           <ul className="search-matches">
             {alternatives.matches.map((match) => (
               <li key={match.code}>
                 <div className="search-match-name">
                   <Link href={`/p/${match.code}`} prefetch={false}>{match.name}</Link>
-                  <span>{match.quantity} · {grams(match.nonRecyclableGrams)} non-recyclable per pack</span>
+                  <span>{quantityLabel(match.quantity)} · {grams(match.nonRecyclableGrams)} non-recyclable per pack</span>
                 </div>
                 <div className="search-match-grade">
                   <GradeBadge grade={match.grade} />

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { planFixes } from "../lib/engine/fixes";
+import { quantityLabel } from "../lib/units";
 import type { PackLookup } from "../lib/pack-lookup";
 import { AlternativePacks } from "./alternative-packs";
 import { GradeBadge, percent } from "./grade-display";
@@ -7,12 +8,12 @@ import { PackSimulator } from "./pack-simulator";
 
 export function PackReport({ entry }: { entry: PackLookup }) {
   const { pack, name, code, source, brands } = entry;
-  const details = [source === "demo" ? "Demo pack" : `Barcode ${code}`, pack.quantity].filter(Boolean).join(" · ");
+  const details = [source === "demo" ? "Demo pack" : `Barcode ${code}`, quantityLabel(pack.quantity)].filter(Boolean).join(" · ");
   const { before, after, dropIns, options, advice } = planFixes(pack);
   if (before.grade === null || before.score === null) {
     return (
       <section className="report-title lookup-state">
-        <p className="spec-label">{details}</p>
+        <p className="spec-label pack-details">{details}</p>
         <h1>{name}</h1>
         <p className="report-note">There is no packaging data to grade for this pack.</p>
         <Link className="report-link" href={`/search?q=${encodeURIComponent(name)}`}>Search for a similar product</Link>
@@ -72,7 +73,7 @@ export function PackReport({ entry }: { entry: PackLookup }) {
         )}
       </section>
 
-      {source === "open-food-facts" && <AlternativePacks key={code} code={code} />}
+      {source === "open-food-facts" && <AlternativePacks key={code} code={code} confidence={before.confidence.level} />}
 
     </>
   );

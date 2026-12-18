@@ -8,3 +8,7 @@ export function percent(value: number) {
 export function grams(value: number) {
   return `${weight.format(value)} g`;
 }
+
+export function quantityLabel(quantity?: string | null) {
+  return quantity?.replace(/(\d\s*(?:kg|mg|g|ml|cl|dl|l|oz|lb))\s*e$/i, "$1 ℮");
+}
