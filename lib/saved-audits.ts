@@ -1,9 +1,10 @@
 import { parseCatalogue, type AuditInput, type AuditRow } from "./audit";
+import type { AuditCooldown } from "./audit-runner";
 import { gradeBands } from "./engine/grade";
 
 export const savedAuditPrefix = "packgrade:audit:v1:";
 
-type AuditRecord = { name: string; savedAt: string; rows: AuditRow[] };
+type AuditRecord = { name: string; savedAt: string; rows: AuditRow[]; cooldown?: AuditCooldown };
 export type SavedAudit = AuditRecord & { id: string; entries: AuditInput[] };
 type ScenarioRecord = { name: string; savedAt: string; fixes: string[] };
 export type SavedScenario = ScenarioRecord & { id: string };
@@ -54,7 +55,9 @@ export function readSavedAudits(storage: Storage) {
 
       const { entries } = parseCatalogue(record.catalogue);
       if (!entries || !record.rows.every((row, index) => savedRowMatches(row, entries[index]?.code))) continue;
-      saved.push({ id: key, name: record.name, savedAt: record.savedAt, entries, rows: record.rows });
+      const { cooldown } = record;
+      saved.push({ id: key, name: record.name, savedAt: record.savedAt, entries, rows: record.rows,
+        cooldown: isFiniteNumber(cooldown?.nextLiveLookup) && isFiniteNumber(cooldown?.retryAt) ? cooldown : undefined });
     } catch (error) {
       if (!(error instanceof SyntaxError)) throw error;
     }
@@ -62,11 +65,11 @@ export function readSavedAudits(storage: Storage) {
   return saved.sort((first, second) => second.savedAt.localeCompare(first.savedAt));
 }
 
-export function storeAudit(storage: Storage, name: string, entries: AuditInput[], rows: AuditRow[]): SavedAudit {
+export function storeAudit(storage: Storage, name: string, entries: AuditInput[], rows: AuditRow[], cooldown?: AuditCooldown): SavedAudit {
   const id = savedAuditPrefix + crypto.randomUUID();
   const savedAt = new Date().toISOString();
-  storage.setItem(id, JSON.stringify({ name, savedAt, catalogue: formatCatalogue(entries), rows }));
-  return { id, name, savedAt, entries, rows };
+  storage.setItem(id, JSON.stringify({ name, savedAt, catalogue: formatCatalogue(entries), rows, cooldown }));
+  return { id, name, savedAt, entries, rows, cooldown };
 }
 
 export function readSavedScenarios(storage: Storage, auditId: string) {

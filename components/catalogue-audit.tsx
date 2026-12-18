@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import {
   annualTonnes, auditCsv, auditLimit, parseCatalogue, summariseAudit, type AuditInput, type AuditRow,
 } from "../lib/audit";
-import { createAuditRunner } from "../lib/audit-runner";
+import { completedAuditRows, createAuditRunner } from "../lib/audit-runner";
 import { downloadCsv } from "../lib/csv";
 import { gradeBands } from "../lib/engine/grade";
 import { formatCatalogue, readSavedAudits, removeSavedAudit, savedAuditPrefix, storeAudit, type SavedAudit } from "../lib/saved-audits";
@@ -35,7 +35,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
   const [saveNotice, setSaveNotice] = useState("");
   const [storageError, setStorageError] = useState("");
   const [scenarioId, setScenarioId] = useState(0);
-  const [runCatalogue] = useState(() => createAuditRunner());
+  const [runner] = useState(() => createAuditRunner());
   const active = useRef<AbortController | null>(null);
   const upload = useRef<HTMLInputElement>(null);
   const results = useRef<HTMLElement>(null);
@@ -61,8 +61,9 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
   const volumes = new Map(entries.map(({ code, unitsPerYear }) => [code, unitsPerYear]));
   const summary = summariseAudit(rows, volumes);
   const savedAudit = savedAudits.find(({ id }) => id === auditId);
+  const completed = completedAuditRows(rows);
 
-  async function audit(event: FormEvent<HTMLFormElement>) {
+  function audit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (active.current || importing) return;
     const catalogue = parseCatalogue(input);
@@ -71,25 +72,37 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
       return;
     }
 
-    const controller = new AbortController();
-    active.current = controller;
     setInputError("");
-    setNotice("");
-    setSaveNotice("");
     setEntries(catalogue.entries);
     setRows([]);
     setAuditId(undefined);
     setScenarioId((id) => id + 1);
+    void runAudit(catalogue.entries);
+  }
+
+  function resumeAudit() {
+    if (active.current || importing || completed >= entries.length) return;
+    if (completed < rows.length) setRows(rows.slice(0, completed));
+    // New results belong to the working copy, including when the source was a saved audit.
+    setAuditId(undefined);
+    void runAudit(entries.slice(completed));
+  }
+
+  async function runAudit(pending: readonly AuditInput[]) {
+    const controller = new AbortController();
+    active.current = controller;
+    setNotice("");
+    setSaveNotice("");
     setRunning(true);
 
     try {
-      const outcome = await runCatalogue(catalogue.entries, {
+      const outcome = await runner.run(pending, {
         signal: controller.signal,
         onRow: (row) => setRows((prior) => [...prior, row]),
         onWait: setWaiting,
       });
       if (outcome === "paused") {
-        setNotice("Barcode lookups are still busy. The audit ended early. You can save or export the completed results.");
+        setNotice("Barcode lookups are still busy. Resume the audit when you’re ready.");
       }
     } catch {
       setNotice(controller.signal.aborted
@@ -135,7 +148,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
   }
 
   function saveCurrentAudit() {
-    const saved = storeAudit(localStorage, auditName.trim() || "Catalogue audit", entries, rows);
+    const saved = storeAudit(localStorage, auditName.trim() || "Catalogue audit", entries, rows, runner.getCooldown());
     setSavedAudits((prior) => [saved, ...prior]);
     if (!savedAudit) setAuditId(saved.id);
     setSaveNotice(`Saved ${saved.name} in this browser.`);
@@ -155,6 +168,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
 
   function openAudit(saved: SavedAudit) {
     editCatalogue(formatCatalogue(saved.entries));
+    runner.restoreCooldown(saved.cooldown);
     setEntries(saved.entries);
     setRows(saved.rows);
     setAuditId(saved.id);
@@ -212,7 +226,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
               <li key={saved.id}>
                 <div>
                   <strong>{saved.name}</strong>
-                  <small><time dateTime={saved.savedAt}>{savedDate.format(new Date(saved.savedAt))}</time> · {saved.rows.length} of {saved.entries.length} checked</small>
+                  <small><time dateTime={saved.savedAt}>{savedDate.format(new Date(saved.savedAt))}</time> · {completedAuditRows(saved.rows)} of {saved.entries.length} checked</small>
                 </div>
                 <div className="tool-actions">
                   <button type="button" className="tool-button secondary" aria-label={`Open ${saved.name}`}
@@ -231,11 +245,16 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
         <section ref={results} tabIndex={-1} className="report-section audit-results" aria-labelledby="audit-results-heading">
           <h2 id="audit-results-heading">Audit results</h2>
           <p className="tool-intro" role="status">
-            {rows.length} of {entries.length} products checked. {summary.graded} graded.
+            {completed} of {entries.length} products checked. {summary.graded} graded.
             {running && waiting !== null && ` Waiting ${waiting} ${waiting === 1 ? "second" : "seconds"} before the next live lookup.`}
-            {running && waiting === null && rows.length < entries.length && " Checking the next barcode…"}
+            {running && waiting === null && completed < entries.length && " Checking the next barcode…"}
           </p>
           {notice && <p className="tool-intro" role="alert">{notice}</p>}
+          {!running && completed < entries.length && (
+            <div className="tool-actions">
+              <button type="button" className="tool-button" disabled={importing} onClick={resumeAudit}>Resume audit</button>
+            </div>
+          )}
           {rows.length > 0 && (
             <>
               <dl className="report-metrics audit-metrics">

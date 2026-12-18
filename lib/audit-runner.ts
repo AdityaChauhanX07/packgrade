@@ -37,6 +37,14 @@ type Options = {
   onWait: (seconds: number | null) => void;
 };
 
+export type AuditCooldown = { nextLiveLookup: number; retryAt: number };
+
+export function completedAuditRows(rows: readonly AuditRow[]) {
+  const last = rows.at(-1);
+  // Some saved runs recorded the throttled barcode as the final row.
+  return last?.status === "unavailable" && last.retryAfter ? rows.length - 1 : rows.length;
+}
+
 export function createAuditRunner(lookup = lookupCode) {
   let nextLiveLookup = 0;
   let retryAt = 0;
@@ -59,14 +67,24 @@ export function createAuditRunner(lookup = lookupCode) {
     }
   }
 
-  return async function run(entries: readonly AuditInput[], options: Options) {
+  async function run(entries: readonly AuditInput[], options: Options) {
     for (const { code } of entries) {
       let row = await read(code, options);
       if (row.status === "unavailable" && row.retryAfter) row = await read(code, options);
       options.signal.throwIfAborted();
-      options.onRow(row);
       if (row.status === "unavailable" && row.retryAfter) return "paused";
+      options.onRow(row);
     }
     return "finished";
+  }
+
+  return {
+    run,
+    getCooldown: () => Math.max(nextLiveLookup, retryAt) > Date.now() ? { nextLiveLookup, retryAt } : undefined,
+    restoreCooldown(cooldown?: AuditCooldown) {
+      if (!cooldown) return;
+      nextLiveLookup = Math.max(nextLiveLookup, cooldown.nextLiveLookup);
+      retryAt = Math.max(retryAt, cooldown.retryAt);
+    },
   };
 }

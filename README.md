@@ -39,7 +39,7 @@ Use **Copy redesign link** in a simulator to share the original pack and the mod
 
 Open `/audit` and enter one barcode or demo code per line. Add a comma or tab followed by yearly units to estimate annual non-recyclable packaging. The audit checks up to 50 codes in order and exports CSV. Only barcodes are sent to the server. The demo catalogue uses illustrative sales volumes.
 
-The audit page waits at least five seconds between live requests in the same audit and honours any longer delay requested by Open Food Facts. It retries a throttled barcode once and stops early if the limit persists. A large live audit can take a few minutes. You can stop the run and save or export the completed results.
+The audit page waits at least five seconds between live requests in the same audit and honours any longer delay requested by Open Food Facts. It retries a throttled barcode once and pauses if the limit persists. Choose **Resume audit** to continue from the first unfinished barcode after stopping or reopening a saved partial audit. Saving a partial audit also records any active cooldown. After resuming a saved audit, use **Save audit** to keep the additional results as a new saved audit. You can export the checked rows at any time after stopping.
 
 Use **Upload CSV** to review a file before running it. Use `barcode` and `units_per_year` as column headers, or upload a previous PackGrade export to reuse its barcodes and volumes. Choose **Save audit** to keep the checked rows and volumes in the current browser. Open them from **Saved audits** to see the original results or run the same catalogue again.
 

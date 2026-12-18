@@ -112,14 +112,14 @@ test("runs and reopens a 50-barcode catalogue without sending a single large bat
   expect(requests).toHaveLength(50);
 });
 
-test("can stop a throttled audit and export the completed rows", async ({ page }) => {
+test("can export a stopped audit and resume without rechecking its completed rows", async ({ page }) => {
   await page.clock.install();
-  let requests = 0;
+  const requests: string[] = [];
   await page.route("**/api/audit", async (route) => {
     const { codes } = route.request().postDataJSON() as { codes: string[] };
-    requests++;
-    const row = requests === 1 ? { code: codes[0], status: "not-found", message: "Barcode not found." }
-      : { code: codes[0], status: "unavailable", message: "Busy", retryAfter: 60 };
+    requests.push(codes[0]);
+    const row = requests.length === 2 ? { code: codes[0], status: "unavailable", message: "Busy", retryAfter: 60 }
+      : { code: codes[0], status: "not-found", message: "Barcode not found." };
     await route.fulfill({ json: row });
   });
   await page.goto("/audit", { waitUntil: "networkidle" });
@@ -134,5 +134,58 @@ test("can stop a throttled audit and export the completed rows", async ({ page }
   const csv = await downloadCsv(page, page.getByRole("button", { name: "Export CSV", exact: true }), "packgrade-audit.csv");
   expect(csv).toContain('"700000"');
   expect(csv.trimEnd().split("\r\n")).toHaveLength(2);
-  expect(requests).toBe(2);
+  expect(requests).toEqual(["700000", "700001"]);
+
+  await page.getByLabel("Barcode and yearly units").fill("900000");
+  await page.getByRole("button", { name: "Resume audit", exact: true }).click();
+  await expect(page.getByText(/^2 of 3 products checked\./)).toBeVisible();
+  await page.clock.fastForward(5_100);
+  await expect(page.getByText(/^3 of 3 products checked\./)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Resume audit", exact: true })).toHaveCount(0);
+  expect(requests).toEqual(["700000", "700001", "700001", "700002"]);
+});
+
+test("reopens a saved throttled audit and resumes after its recorded cooldown", async ({ page }) => {
+  await page.clock.install();
+  const requests: string[] = [];
+  await page.route("**/api/audit", async (route) => {
+    const { codes } = route.request().postDataJSON() as { codes: string[] };
+    requests.push(codes[0]);
+    const row = requests.length === 2 || requests.length === 3
+      ? { code: codes[0], status: "unavailable", message: "Busy", retryAfter: 60 }
+      : { code: codes[0], status: "not-found", message: "Barcode not found." };
+    await route.fulfill({ json: row });
+  });
+
+  await page.goto("/audit", { waitUntil: "networkidle" });
+  await page.getByLabel("Barcode and yearly units").fill("700000\n700001\n700002");
+  await page.getByRole("button", { name: "Run audit", exact: true }).click();
+  await expect(page.getByText(/^1 of 3 products checked\./)).toBeVisible();
+  await page.clock.fastForward(5_100);
+  await expect(page.getByText(/Waiting .* seconds before the next live lookup/)).toBeVisible();
+  await page.clock.fastForward(60_100);
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Barcode lookups are still busy. Resume the audit when you’re ready.");
+  expect(requests).toEqual(["700000", "700001", "700001"]);
+
+  await page.getByLabel("Audit name", { exact: true }).fill("Partial catalogue");
+  await page.getByRole("button", { name: "Save audit", exact: true }).click();
+  await expect(page.getByText("Saved Partial catalogue in this browser.")).toBeVisible();
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByText("Saved audits (1)", { exact: true }).click();
+  const saved = page.getByRole("button", { name: "Open Partial catalogue", exact: true });
+  await saved.click();
+  await expect(page.getByText("1 of 3 products checked. 0 graded.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Resume audit", exact: true }).click();
+  await expect(page.getByText(/Waiting .* seconds before the next live lookup/)).toBeVisible();
+  await page.clock.fastForward(20_000);
+  expect(requests).toHaveLength(3);
+  await page.clock.fastForward(40_100);
+  await expect(page.getByText(/^2 of 3 products checked\./)).toBeVisible();
+  await page.clock.fastForward(5_100);
+  await expect(page.getByText(/^3 of 3 products checked\./)).toBeVisible();
+  expect(requests).toEqual(["700000", "700001", "700001", "700001", "700002"]);
+
+  await saved.click();
+  await expect(page.getByText("1 of 3 products checked. 0 graded.", { exact: true })).toBeVisible();
+  expect(requests).toHaveLength(5);
 });

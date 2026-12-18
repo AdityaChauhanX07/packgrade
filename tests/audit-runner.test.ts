@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuditRow } from "../lib/audit";
-import { createAuditRunner } from "../lib/audit-runner";
+import { completedAuditRows, createAuditRunner } from "../lib/audit-runner";
 
 function fixture() {
   const attempts: { code: string; time: number }[] = [];
   const reply = vi.fn(async (code: string): Promise<AuditRow> => ({ code, status: "not-found", message: "Barcode not found." }));
-  const run = createAuditRunner(async (code, signal) => {
+  const runner = createAuditRunner(async (code, signal) => {
     attempts.push({ code, time: Date.now() });
     signal.throwIfAborted();
     return reply(code);
@@ -14,8 +14,8 @@ function fixture() {
   const onWait = vi.fn<(seconds: number | null) => void>();
   const controller = new AbortController();
   return {
-    start: (codes: string[]) => run(codes.map((code) => ({ code, unitsPerYear: null })), { signal: controller.signal, onRow, onWait }),
-    attempts, reply, onRow, onWait, controller,
+    start: (codes: string[]) => runner.run(codes.map((code) => ({ code, unitsPerYear: null })), { signal: controller.signal, onRow, onWait }),
+    attempts, reply, onRow, onWait, controller, runner,
   };
 }
 
@@ -61,8 +61,8 @@ describe("catalogue lookups", () => {
     expect(attempts.map(({ code }) => code)).toEqual(["700000", "demo-water", "700001"]);
   });
 
-  it("ends the audit after a second throttle and honours the cooldown on a new run", async () => {
-    const { start, attempts, reply, onRow } = fixture();
+  it("pauses at the second throttle and honours the saved cooldown on resume", async () => {
+    const { start, attempts, reply, onRow, runner } = fixture();
     const busy = { code: "700001", status: "unavailable", message: "Busy", retryAfter: 10 } as const;
     reply.mockImplementationOnce(async (code) => ({ code, status: "not-found", message: "Barcode not found." }))
       .mockResolvedValueOnce(busy).mockResolvedValueOnce(busy);
@@ -70,13 +70,16 @@ describe("catalogue lookups", () => {
     await vi.advanceTimersByTimeAsync(15_000);
     await expect(task).resolves.toBe("paused");
     expect(attempts.map(({ code }) => code)).toEqual(["700000", "700001", "700001"]);
-    expect(onRow).toHaveBeenCalledTimes(2);
+    expect(onRow).toHaveBeenCalledTimes(1);
 
-    const restart = start(["700002"]);
+    const reopened = fixture();
+    reopened.runner.restoreCooldown(runner.getCooldown());
+    const resume = reopened.start(["700001", "700002"]);
     await vi.advanceTimersByTimeAsync(9_999);
-    expect(attempts).toHaveLength(3);
-    await vi.advanceTimersByTimeAsync(1);
-    await expect(restart).resolves.toBe("finished");
+    expect(reopened.attempts).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(5_001);
+    await expect(resume).resolves.toBe("finished");
+    expect(reopened.attempts.map(({ code }) => code)).toEqual(["700001", "700002"]);
   });
 
   it("stops waiting immediately and keeps the existing rows", async () => {
@@ -90,4 +93,12 @@ describe("catalogue lookups", () => {
     expect(attempts.map(({ code }) => code)).toEqual(["700000"]);
     expect(onRow).toHaveBeenCalledTimes(1);
   });
+});
+
+it("reopens older runs at the last barcode if its row was throttled", () => {
+  const completed: AuditRow = { code: "700000", status: "not-found", message: "Barcode not found." };
+  const throttled: AuditRow = { code: "700001", status: "unavailable", message: "Busy", retryAfter: 10 };
+  expect(completedAuditRows([completed, throttled])).toBe(1);
+  expect(completedAuditRows([completed])).toBe(1);
+  expect(completedAuditRows([])).toBe(0);
 });
