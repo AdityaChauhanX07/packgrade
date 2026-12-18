@@ -16,6 +16,7 @@ export default function Home() {
           and shows where a change in material could help.
         </p>
         <BarcodeForm />
+        <Link className="report-link" href="/search">Search by product name</Link>
         <Link className="report-link" href="/p/demo-water">View the sparkling water report <span aria-hidden>↗</span></Link>
       </div>
       <section id="demo-packs" className="report-section" aria-labelledby="demo-heading">

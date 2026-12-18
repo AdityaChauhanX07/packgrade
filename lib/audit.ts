@@ -1,6 +1,5 @@
 import { gradeBands, type Grade, type GradeReport } from "./engine/grade";
-import { parseBarcode } from "./off/barcode";
-import { findSample } from "./samples";
+import { parsePackCode } from "./pack-code";
 
 export const auditLimit = 20;
 
@@ -19,11 +18,6 @@ export type AuditRow =
   }
   | { code: string; name?: string; status: "no-data" | "not-found" | "unavailable"; message: string };
 
-export function parseAuditCode(value: string) {
-  const code = value.trim().toLowerCase();
-  return findSample(code)?.code ?? parseBarcode(code);
-}
-
 export function parseCatalogue(source: string): { entries: AuditInput[]; error?: never } | { error: string; entries?: never } {
   const entries: AuditInput[] = [];
   const seen = new Set<string>();
@@ -33,7 +27,7 @@ export function parseCatalogue(source: string): { entries: AuditInput[]; error?:
     const [barcode, units, ...extra] = line.split(/[,\t]/).map((cell) => cell.trim());
     if (entries.length === 0 && barcode.toLowerCase() === "barcode" && units?.toLowerCase() === "units_per_year") continue;
 
-    const code = parseAuditCode(barcode);
+    const code = parsePackCode(barcode);
     if (!code || extra.length) return { error: `Line ${index + 1} needs a barcode or demo code and optional yearly units.` };
     if (seen.has(code)) return { error: `Barcode ${code} appears more than once.` };
 

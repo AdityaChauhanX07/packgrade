@@ -1,7 +1,8 @@
-import { auditLimit, parseAuditCode, type AuditRow } from "../../../lib/audit";
+import { auditLimit, type AuditRow } from "../../../lib/audit";
 import { planFixes } from "../../../lib/engine/fixes";
 import { isLookupError } from "../../../lib/off/client";
 import { lookupPack } from "../../../lib/pack-lookup";
+import { parsePackCode } from "../../../lib/pack-code";
 
 export const maxDuration = 60;
 
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
 
   const codes: string[] = [];
   for (const input of inputs) {
-    const code = typeof input === "string" ? parseAuditCode(input) : null;
+    const code = typeof input === "string" ? parsePackCode(input) : null;
     if (!code || codes.includes(code)) {
       return Response.json({ message: "Supply unique, valid barcode or demo codes." }, { status: 400 });
     }

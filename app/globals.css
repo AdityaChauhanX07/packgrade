@@ -739,3 +739,151 @@ footer {
   color: #842044;
   font-weight: 600;
 }
+
+.search-actions {
+  align-items: center;
+}
+
+.search-matches {
+  list-style: none;
+  padding: 0;
+  margin: 1.25rem 0 0;
+}
+
+.search-matches li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(10rem, 0.75fr) auto;
+  align-items: center;
+  gap: 0.65rem 1.25rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.search-match-name {
+  overflow-wrap: anywhere;
+}
+
+.search-match-name a {
+  font-weight: 600;
+}
+
+.search-match-name span {
+  display: block;
+  margin-top: 0.2rem;
+}
+
+.search-match-grade,
+.compare-grade {
+  display: inline-flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.search-match-grade small,
+.compare-table .confidence-warning {
+  text-transform: capitalize;
+}
+
+.search-match-grade .grade-badge,
+.compare-grade .grade-badge {
+  flex: none;
+}
+
+.search-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: fit-content;
+  cursor: pointer;
+}
+
+.search-select input {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.check-product-name {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.compare-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem 0.85rem;
+  max-width: 46rem;
+  margin-top: 1.25rem;
+}
+
+.compare-form label {
+  font-weight: 600;
+}
+
+.compare-form input {
+  display: block;
+  width: 100%;
+  min-height: 2.5rem;
+  margin-top: 0.3rem;
+  padding: 0.35rem 0.45rem;
+  border: 1px dashed var(--accent);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem Barlow, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-form input:focus-visible,
+.search-select input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.compare-form .tool-actions {
+  grid-column: 1 / -1;
+  align-items: center;
+  margin-block: 0.35rem;
+}
+
+.parts-table.compare-table {
+  table-layout: fixed;
+  min-width: 29rem;
+}
+
+.compare-table[data-columns="3"] {
+  min-width: 42rem;
+}
+
+.compare-table th:first-child {
+  width: 24%;
+}
+
+.compare-table :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 42rem) {
+  .search-matches li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .search-match-name {
+    grid-column: 1 / -1;
+  }
+
+  .compare-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 24rem) {
+  .compare-form {
+    grid-template-columns: 1fr;
+  }
+}

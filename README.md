@@ -40,3 +40,9 @@ The grading assumptions, weight examples and sources are available at `/methodol
 ## Deployment
 
 Import the repository into a Next.js host with Node.js 24, or run `npm ci`, `npm run build` and `npm start` on a Node server. Set `OFF_USER_AGENT` and allow HTTPS requests to `world.openfoodfacts.org`. The audit page sends one lookup per request so a 20-item catalogue can complete within per-invocation limits. Use the same approach when calling the endpoint from another client on a serverless host.
+
+## Search and compare
+
+Open `/search` to find products by name through the Open Food Facts Search API at `search.openfoodfacts.org`. Grades in search results use the indexed packaging fields. Select two or three matches, or enter their barcodes on `/compare`, to compare live product records. A comparison URL can be shared as-is.
+
+The catalogue audit ranks suggested changes by estimated tonnes of non-recyclable packaging avoided per year. It flags low-confidence estimates and includes the suggested changes in the CSV.
