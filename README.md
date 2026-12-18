@@ -35,6 +35,8 @@ Every graded report includes a simulator for changing shape, material, count and
 
 Open `/audit` and enter one barcode or demo code per line. Add a comma or tab followed by yearly units to estimate annual non-recyclable packaging. The audit checks up to 20 codes in order, streams results from `POST /api/audit` and exports CSV. Only barcodes are sent to the server. The demo catalogue uses illustrative sales volumes.
 
+The grading assumptions, weight examples and sources are available at `/methodology`.
+
 ## Deployment
 
 Import the repository into a Next.js host with Node.js 24, or run `npm ci`, `npm run build` and `npm start` on a Node server. Set `OFF_USER_AGENT` and allow HTTPS requests to `world.openfoodfacts.org`. Keep streaming enabled for the audit endpoint and allow up to 180 seconds for a full uncached batch.

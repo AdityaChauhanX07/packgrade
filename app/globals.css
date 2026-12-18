@@ -688,3 +688,26 @@ footer {
 .audit-table tbody th {
   width: 38%;
 }
+
+.methodology .parts-table tbody th {
+  width: auto;
+}
+
+.methodology .parts-table td:last-child {
+  white-space: normal;
+}
+
+.methodology p {
+  max-width: 68ch;
+}
+
+.methodology h2 + p,
+.methodology p + p {
+  margin-top: 0.65rem;
+}
+
+.method-list {
+  margin-bottom: 0;
+  padding-left: 1.25rem;
+  line-height: 1.55;
+}

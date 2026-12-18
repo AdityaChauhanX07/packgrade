@@ -38,6 +38,13 @@ export function gradeFor(score: number): Grade {
   return gradeBands.find(({ minimum }) => score >= minimum)?.grade ?? "E";
 }
 
+export const confidenceWeights = { material: 55, weight: 30, complete: 15 } as const;
+export const confidenceLevels = [
+  { level: "high", minimum: 0.75 },
+  { level: "medium", minimum: 0.45 },
+  { level: "low", minimum: 0 },
+] as const;
+
 export const shapeAdjustments = {
   carton: { share: 40, reason: "The brick shape needs a dedicated carton recycling stream." },
   flexible: { share: 30, reason: "Flexible plastics need a separate collection and sorting route." },
@@ -198,7 +205,8 @@ export function gradePack(pack: Pack) {
   const materialCoverage = totalGrams ? specificGrams / totalGrams : 0;
   const weightCoverage = totalGrams ? knownWeightGrams / totalGrams : 0;
   const confidenceScore = totalGrams
-    ? (55 * materialCoverage + 30 * weightCoverage + (pack.complete ? 15 : 0)) / 100
+    ? (confidenceWeights.material * materialCoverage + confidenceWeights.weight * weightCoverage
+      + (pack.complete ? confidenceWeights.complete : 0)) / 100
     : 0;
   const score = totalGrams ? weightedShare / totalGrams : null;
   return {
@@ -209,7 +217,7 @@ export function gradePack(pack: Pack) {
     parts: gradedParts,
     warnings,
     confidence: {
-      level: confidenceScore >= 0.75 ? "high" as const : confidenceScore >= 0.45 ? "medium" as const : "low" as const,
+      level: confidenceLevels.find(({ minimum }) => confidenceScore >= minimum)?.level ?? "low",
       score: confidenceScore,
       materialCoverage,
       weightCoverage,
