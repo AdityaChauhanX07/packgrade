@@ -7,7 +7,7 @@ import {
 } from "../lib/audit";
 import { downloadCsv } from "../lib/csv";
 import { gradeBands } from "../lib/engine/grade";
-import { formatCatalogue, readSavedAudits, savedAuditPrefix, storeAudit, type SavedAudit } from "../lib/saved-audits";
+import { formatCatalogue, readSavedAudits, removeSavedAudit, savedAuditPrefix, storeAudit, type SavedAudit } from "../lib/saved-audits";
 import { AuditComparison } from "./audit-comparison";
 import { AuditScenario } from "./audit-scenario";
 import { GradeBadge, percent } from "./grade-display";
@@ -28,6 +28,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
   const [importing, setImporting] = useState(false);
   const [importNotice, setImportNotice] = useState("");
   const [auditName, setAuditName] = useState("");
+  const [auditId, setAuditId] = useState<string>();
   const [savedAudits, setSavedAudits] = useState<SavedAudit[]>([]);
   const [saveNotice, setSaveNotice] = useState("");
   const [storageError, setStorageError] = useState("");
@@ -56,6 +57,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
 
   const volumes = new Map(entries.map(({ code, unitsPerYear }) => [code, unitsPerYear]));
   const summary = summariseAudit(rows, volumes);
+  const savedAudit = savedAudits.find(({ id }) => id === auditId);
 
   async function audit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -73,6 +75,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
     setSaveNotice("");
     setEntries(catalogue.entries);
     setRows([]);
+    setAuditId(undefined);
     setScenarioId((id) => id + 1);
     setRunning(true);
 
@@ -131,14 +134,20 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
     }
   }
 
+  function saveCurrentAudit() {
+    const saved = storeAudit(localStorage, auditName.trim() || "Catalogue audit", entries, rows);
+    setSavedAudits((prior) => [saved, ...prior]);
+    if (!savedAudit) setAuditId(saved.id);
+    setSaveNotice(`Saved ${saved.name} in this browser.`);
+    setStorageError("");
+    return saved;
+  }
+
   function saveAudit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (active.current || !rows.length) return;
     try {
-      const saved = storeAudit(localStorage, auditName.trim() || "Catalogue audit", entries, rows);
-      setSavedAudits((prior) => [saved, ...prior]);
-      setSaveNotice(`Saved ${saved.name} in this browser.`);
-      setStorageError("");
+      saveCurrentAudit();
     } catch {
       setSaveNotice("The audit could not be saved. You can still export the results as CSV.");
     }
@@ -148,6 +157,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
     editCatalogue(formatCatalogue(saved.entries));
     setEntries(saved.entries);
     setRows(saved.rows);
+    setAuditId(saved.id);
     setScenarioId((id) => id + 1);
     setAuditName(saved.name);
     setNotice("");
@@ -156,9 +166,9 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
   }
 
   function removeAudit(saved: SavedAudit) {
-    if (!window.confirm(`Remove the saved audit “${saved.name}”?`)) return;
+    if (!window.confirm(`Remove the saved audit “${saved.name}”? This also removes any scenarios saved with it.`)) return;
     try {
-      localStorage.removeItem(saved.id);
+      removeSavedAudit(localStorage, saved.id);
       setSavedAudits((prior) => prior.filter(({ id }) => id !== saved.id));
       setStorageError("");
     } catch {
@@ -240,7 +250,8 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
                 {gradeBands.map(({ grade }) => <li key={grade}><GradeBadge grade={grade} /><span>{summary.grades[grade]}</span></li>)}
               </ul>
 
-              <AuditScenario key={scenarioId} rows={rows} volumes={volumes} beforeTonnes={summary.beforeTonnes} hasVolumes={summary.withVolumes > 0} />
+              <AuditScenario key={scenarioId} rows={rows} volumes={volumes} beforeTonnes={summary.beforeTonnes}
+                hasVolumes={summary.withVolumes > 0} running={running} audit={savedAudit} ensureAudit={() => savedAudit ?? saveCurrentAudit()} />
               <form className="audit-save" onSubmit={saveAudit}>
                 <label htmlFor="audit-name">Audit name</label>
                 <div className="tool-actions">

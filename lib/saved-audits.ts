@@ -5,6 +5,12 @@ export const savedAuditPrefix = "packgrade:audit:v1:";
 
 type AuditRecord = { name: string; savedAt: string; rows: AuditRow[] };
 export type SavedAudit = AuditRecord & { id: string; entries: AuditInput[] };
+type ScenarioRecord = { name: string; savedAt: string; fixes: string[] };
+export type SavedScenario = ScenarioRecord & { id: string };
+
+export function scenarioPrefix(auditId: string) {
+  return `packgrade:scenario:v1:${encodeURIComponent(auditId)}:`;
+}
 
 export function formatCatalogue(entries: readonly AuditInput[]) {
   return entries.map(({ code, unitsPerYear }) => unitsPerYear === null ? code : `${code},${unitsPerYear}`).join("\n");
@@ -50,4 +56,45 @@ export function storeAudit(storage: Storage, name: string, entries: AuditInput[]
   const savedAt = new Date().toISOString();
   storage.setItem(id, JSON.stringify({ name, savedAt, catalogue: formatCatalogue(entries), rows }));
   return { id, name, savedAt, entries, rows };
+}
+
+export function readSavedScenarios(storage: Storage, auditId: string) {
+  const prefix = scenarioPrefix(auditId);
+  const scenarios: SavedScenario[] = [];
+  if (storage.getItem(auditId) === null) return scenarios;
+
+  for (const id of Object.keys(storage)) {
+    if (!id.startsWith(prefix)) continue;
+    try {
+      const record = JSON.parse(storage.getItem(id) ?? "null") as ScenarioRecord | null;
+      if (record && typeof record.name === "string" && Number.isFinite(Date.parse(record.savedAt))
+          && Array.isArray(record.fixes) && record.fixes.length && record.fixes.every((fix) => typeof fix === "string")) {
+        scenarios.push({ id, name: record.name, savedAt: record.savedAt, fixes: record.fixes });
+      }
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+    }
+  }
+  return scenarios.sort((first, second) => second.savedAt.localeCompare(first.savedAt));
+}
+
+export function storeScenario(storage: Storage, auditId: string, name: string, selected: ReadonlySet<string>): SavedScenario {
+  if (storage.getItem(auditId) === null) throw new Error("The saved audit is unavailable.");
+  const id = scenarioPrefix(auditId) + crypto.randomUUID();
+  const record = { name, savedAt: new Date().toISOString(), fixes: [...selected] };
+  storage.setItem(id, JSON.stringify(record));
+  // Another tab can remove the audit while this tab is writing the scenario.
+  if (storage.getItem(auditId) === null) {
+    storage.removeItem(id);
+    throw new Error("The saved audit is unavailable.");
+  }
+  return { id, ...record };
+}
+
+export function removeSavedAudit(storage: Storage, auditId: string) {
+  storage.removeItem(auditId);
+  const prefix = scenarioPrefix(auditId);
+  for (const id of Object.keys(storage)) {
+    if (id.startsWith(prefix)) storage.removeItem(id);
+  }
 }

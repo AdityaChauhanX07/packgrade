@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import type { AuditRow } from "../lib/audit";
 import { auditScenarios, projectAudit } from "../lib/audit-scenario";
+import type { SavedAudit } from "../lib/saved-audits";
 import { GradeBadge, grams } from "./grade-display";
+import { SavedAuditScenarios } from "./saved-audit-scenarios";
 import { SnapshotDate } from "./snapshot-date";
 
 const tonnes = new Intl.NumberFormat("en", { maximumFractionDigits: 4 });
@@ -14,9 +16,12 @@ type Props = {
   volumes: ReadonlyMap<string, number | null>;
   beforeTonnes: number;
   hasVolumes: boolean;
+  running: boolean;
+  audit?: SavedAudit;
+  ensureAudit: () => SavedAudit;
 };
 
-export function AuditScenario({ rows, volumes, beforeTonnes, hasVolumes }: Props) {
+export function AuditScenario({ rows, volumes, beforeTonnes, hasVolumes, running, audit, ensureAudit }: Props) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   const scenarios = auditScenarios(rows, volumes);
   if (!scenarios.length) return null;
@@ -57,6 +62,9 @@ export function AuditScenario({ rows, volumes, beforeTonnes, hasVolumes }: Props
           <p className="tool-intro">Annual totals exclude {missingVolumes} selected {missingVolumes === 1 ? "product" : "products"} without yearly units.</p>
         )}
       </div>
+      {!running && (
+        <SavedAuditScenarios audit={audit} ensureAudit={ensureAudit} selected={selected} available={all} onOpen={setSelected} />
+      )}
       <ol>
         {scenarios.map(({ row, plan, options, potential }) => {
           const projection = byCode.get(row.code);

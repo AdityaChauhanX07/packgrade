@@ -39,7 +39,9 @@ Open `/audit` and enter one barcode or demo code per line. Add a comma or tab fo
 
 Use **Upload CSV** to review a file before running it. Use `barcode` and `units_per_year` as column headers, or upload a previous PackGrade export to reuse its barcodes and volumes. Choose **Save audit** to keep the checked rows and volumes in the current browser. Open them from **Saved audits** to see the original results or run the same catalogue again.
 
-Use **What-if packaging fixes** in an audit’s results to preview individual recommendations. Each selection regrades the pack at its original weights. Annual projections cover graded products with yearly units. Older saved audits let you select the saved group of fixes. Rerun one to choose individual parts. What-if selections reset when you run or open an audit.
+Use **What-if packaging fixes** in an audit’s results to preview individual recommendations. Each selection regrades the pack at its original weights. Annual projections cover graded products with yearly units. Older saved audits let you select the saved group of fixes. Rerun one to choose individual parts.
+
+Choose **Save scenario** to keep a named set of fixes with its audit in this browser. The first scenario also saves the audit if needed. Open that audit, then choose an entry from **Saved scenarios** to restore its selections and projections. Removing an audit also removes its scenarios.
 
 Open **Compare saved audits** after saving at least two. Grades are compared by barcode. The annual waste change uses the packaging and yearly volumes recorded in each audit, for barcodes with a grade and sales volume in both.
 

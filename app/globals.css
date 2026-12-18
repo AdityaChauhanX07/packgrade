@@ -853,21 +853,21 @@ footer {
   margin-top: 1.5rem;
 }
 
-.audit-actions ol {
+.audit-actions > ol {
   padding-left: 1.5rem;
   margin-bottom: 0;
 }
 
-.audit-actions li {
+.audit-actions > ol > li {
   border-top: 1px solid var(--rule);
   padding: 0.65rem 0 0.65rem 0.25rem;
 }
 
-.audit-actions li > div {
+.audit-actions > ol > li > div {
   margin-bottom: 0.25rem;
 }
 
-.audit-actions small {
+.audit-actions > ol small {
   display: block;
   margin-top: 0.15rem;
 }
