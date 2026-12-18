@@ -1,5 +1,5 @@
 import { productFields, parseProductRecord, type Product } from "./product";
-import { createOffReader, LookupError, type OffConnection } from "./request";
+import { createOffReader, LookupError, packGradeUserAgent, type OffConnection } from "./request";
 
 export const searchLimit = 12;
 export const searchQueryLimit = 80;
@@ -55,4 +55,4 @@ export function createProductSearch(connection: OffConnection) {
 const server = globalThis as typeof globalThis & { packGradeProductSearch?: ReturnType<typeof createProductSearch> };
 
 export const searchProducts = server.packGradeProductSearch ??=
-  createProductSearch({ userAgent: () => process.env.OFF_USER_AGENT });
+  createProductSearch({ userAgent: packGradeUserAgent });

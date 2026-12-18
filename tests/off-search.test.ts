@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET } from "../app/api/search/route";
+import { packGradeUserAgent } from "../lib/off/request";
 import { createProductSearch, parseSearchQuery } from "../lib/off/search";
 
 const hits = {
@@ -17,7 +18,17 @@ function fixture() {
   return { request, search };
 }
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
+
+it("uses the PackGrade site for contact when no valid override is configured", () => {
+  vi.stubEnv("OFF_USER_AGENT", undefined);
+  expect(packGradeUserAgent()).toBe("PackGrade/0.1 (https://packgrade-arbiter.vercel.app)");
+  vi.stubEnv("OFF_USER_AGENT", "PackGrade/0.1 (team@example.invalid)");
+  expect(packGradeUserAgent()).toBe("PackGrade/0.1 (team@example.invalid)");
+});
 
 describe("product names", () => {
   it("normalises name words and removes Lucene operators", () => {

@@ -1,6 +1,6 @@
 import { parseBarcode } from "./barcode";
 import { parseProduct, productFields, type Product } from "./product";
-import { createOffReader, LookupError, type OffConnection } from "./request";
+import { createOffReader, LookupError, packGradeUserAgent, type OffConnection } from "./request";
 
 export { LookupError, isLookupError } from "./request";
 
@@ -33,4 +33,4 @@ export function createProductLookup(connection: OffConnection) {
 const server = globalThis as typeof globalThis & { packGradeProductLookup?: ReturnType<typeof createProductLookup> };
 
 export const lookupProduct = server.packGradeProductLookup ??=
-  createProductLookup({ userAgent: () => process.env.OFF_USER_AGENT });
+  createProductLookup({ userAgent: packGradeUserAgent });

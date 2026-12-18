@@ -23,7 +23,7 @@ The home page links to seven illustrative packs. Their reports run without the O
 
 ## Live barcode lookup
 
-Set `OFF_USER_AGENT` in `.env.local` or in your deployment's server environment. Use the format `PackGrade/0.1 (your contact email or public project URL)` and restart the server. Live lookups need HTTPS access to `world.openfoodfacts.org`. On Node.js 24 behind an outbound proxy, start Node with `NODE_USE_ENV_PROXY=1` so server-side fetch uses the configured proxy.
+PackGrade uses its public site as the contact URL in its Open Food Facts User-Agent. To override this, set `OFF_USER_AGENT` in `.env.local` or the deployment's server environment using the format `PackGrade/0.1 (your contact email or public project URL)` and restart the server. Live lookups need HTTPS access to `world.openfoodfacts.org`. On Node.js 24 behind an outbound proxy, start Node with `NODE_USE_ENV_PROXY=1` so server-side fetch uses the configured proxy.
 
 Enter a 6–14 digit barcode on the home page or call `GET /api/product/<barcode>`. The same endpoint accepts demo codes such as `demo-water`. A product found without packaging data returns its details with an empty parts list and no grade.
 
@@ -39,7 +39,7 @@ The grading assumptions, weight examples and sources are available at `/methodol
 
 ## Deployment
 
-Import the repository into a Next.js host with Node.js 24, or run `npm ci`, `npm run build` and `npm start` on a Node server. Set `OFF_USER_AGENT` and allow HTTPS requests to `world.openfoodfacts.org`. The audit page sends one lookup per request so a 20-item catalogue can complete within per-invocation limits. Use the same approach when calling the endpoint from another client on a serverless host.
+Import the repository into a Next.js host with Node.js 24, or run `npm ci`, `npm run build` and `npm start` on a Node server. Allow HTTPS requests to `world.openfoodfacts.org` and `search.openfoodfacts.org`, and set `OFF_USER_AGENT` if your deployment needs its own contact. The audit page sends one lookup per request so a 20-item catalogue can complete within per-invocation limits. Use the same approach when calling the endpoint from another client on a serverless host.
 
 ## Search and compare
 

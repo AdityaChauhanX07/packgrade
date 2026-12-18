@@ -33,6 +33,11 @@ function retrySeconds(header: string | null) {
 
 export type OffConnection = { userAgent: () => string | undefined; request?: typeof fetch };
 
+export function packGradeUserAgent() {
+  const agent = process.env.OFF_USER_AGENT?.trim();
+  return agent && !/[\r\n]/.test(agent) ? agent : "PackGrade/0.1 (https://packgrade-arbiter.vercel.app)";
+}
+
 type OffReader<T> = OffConnection & {
   interval: number;
   timeout: number;
