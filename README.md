@@ -16,3 +16,7 @@ Open `http://localhost:3000`. Run `npm test` for unit tests, `npm run typecheck`
 ## Packaging taxonomies
 
 Run `npm run taxonomy` to regenerate the material, shape and recycling tables from the [pinned Open Food Facts source files](data/off-taxonomies/README.md). The generated tables are checked in so a build does not need to fetch them.
+
+## Demo reports
+
+The home page links to seven illustrative packs. Their reports run without the Open Food Facts API. The engine scores each component by material and shape, aggregates by weight, and recalculates the grade for proposed changes at the same weight. Grades use the model assumptions in the engine and do not certify recycling eligibility.

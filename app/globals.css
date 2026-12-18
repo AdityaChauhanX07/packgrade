@@ -65,3 +65,381 @@ a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
+
+h2,
+h3 {
+  margin: 0;
+}
+
+h2 {
+  font: 700 clamp(1.85rem, 4vw, 2.5rem) / 1 "Barlow Condensed", sans-serif;
+}
+
+h3 {
+  font-size: 1.05rem;
+}
+
+a.wordmark {
+  color: inherit;
+  text-decoration: none;
+}
+
+footer {
+  line-height: 1.5;
+}
+
+.report-link {
+  background: var(--ink);
+  color: var(--paper);
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  margin-top: 1.5rem;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.report-link:hover {
+  background: #1f405e;
+}
+
+.demo-list,
+.grade-ladder ol,
+.report-warnings {
+  padding: 0;
+  list-style: none;
+}
+
+.demo-list {
+  margin: 1.25rem 0 0;
+}
+
+.demo-list a {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 2.25rem 1fr minmax(5.5rem, 0.5fr) minmax(8rem, 0.6fr) 1rem;
+  gap: 0.75rem;
+  padding: 0.75rem 0.5rem;
+  border-top: 1px solid var(--rule);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.demo-list a:hover {
+  background: #e7e9e2;
+}
+
+.demo-list a:hover strong {
+  text-decoration: underline;
+}
+
+[data-grade="A"] { --grade: #00a651; --bar-width: 52%; }
+[data-grade="B"] { --grade: #8cc63f; --bar-width: 62%; }
+[data-grade="C"] { --grade: #fff200; --bar-width: 72%; }
+[data-grade="D"] { --grade: #f7941d; --bar-width: 82%; }
+[data-grade="E"] { --grade: #ed1c24; --bar-width: 92%; }
+
+.grade-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  background: var(--grade);
+  color: #061424;
+  font: 700 1.55rem / 1 "Barlow Condensed", sans-serif;
+}
+
+.report-summary {
+  display: grid;
+  grid-template-columns: 1fr minmax(16rem, 0.65fr);
+  align-items: end;
+  gap: 2rem 3rem;
+  padding-block: clamp(2rem, 6vw, 4.25rem) 1.75rem;
+}
+
+.report-title h1 {
+  font-size: clamp(3rem, 7vw, 5.5rem);
+  max-width: 15ch;
+  line-height: 0.96;
+}
+
+.report-title > p,
+.report-section p {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.report-title .report-note {
+  margin-top: 0.75rem;
+}
+
+.report-title .spec-label {
+  margin-bottom: 0.6rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.075em;
+  font-size: 0.8rem;
+}
+
+.report-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+  row-gap: 0.75rem;
+  margin: 1.5rem 0 0;
+}
+
+.report-metrics dt {
+  font-size: 0.9rem;
+}
+
+.report-metrics dd {
+  margin: 0.2rem 0 0;
+  font: 700 clamp(1.65rem, 3vw, 2.25rem) / 1 "Barlow Condensed", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.grade-ladder {
+  margin: 0;
+}
+
+.grade-ladder figcaption {
+  font-weight: 600;
+}
+
+.grade-ladder ol {
+  margin: 0.75rem 3rem 0 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.grade-ladder li {
+  position: relative;
+  height: 2.05rem;
+  display: flex;
+  align-items: center;
+}
+
+.grade-bar {
+  display: flex;
+  align-items: center;
+  width: var(--bar-width);
+  height: 100%;
+  padding-inline: 0.55rem;
+  background: var(--grade);
+  color: #061424;
+  clip-path: polygon(0 0, calc(100% - 0.9rem) 0, 100% 50%, calc(100% - 0.9rem) 100%, 0 100%);
+  font: 700 1.65rem / 1 "Barlow Condensed", sans-serif;
+}
+
+.grade-threshold {
+  position: absolute;
+  left: 2rem;
+  color: #000;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.grade-marker {
+  position: absolute;
+  left: calc(var(--bar-width) + 0.3rem);
+  padding: 0.25rem 0.45rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.report-confidence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+  align-items: baseline;
+  padding-block: 0.85rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.95rem;
+}
+
+.report-confidence strong,
+.parts-table th strong,
+.report-advice strong,
+.report-warnings strong {
+  text-transform: capitalize;
+}
+
+.report-section {
+  border-top: 1px solid var(--rule);
+  padding-block: 1.5rem 2rem;
+}
+
+.drop-in-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.15rem 2rem;
+  padding: 1.1rem 1.25rem;
+  margin-top: 1rem;
+  background: #e7eae4;
+  border-left: 3px solid var(--ink);
+}
+
+.grade-change {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.drop-in-summary ul,
+.report-advice {
+  padding-left: 1.2rem;
+  margin: 0.35rem 0 0;
+  line-height: 1.5;
+}
+
+.report-advice {
+  margin-top: 0.85rem;
+}
+
+.redesigns {
+  margin-top: 1.35rem;
+}
+
+.redesigns ul {
+  margin: 0.4rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.redesigns li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  border-bottom: 1px solid var(--rule);
+  padding-block: 0.5rem;
+}
+
+.redesigns p {
+  max-width: 65ch;
+  font-size: 0.9rem;
+}
+
+.parts-table-wrap {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+
+.parts-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.parts-table th,
+.parts-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.6rem 0.75rem 0.6rem 0;
+  border-bottom: 1px solid var(--rule);
+  line-height: 1.4;
+  font-weight: 400;
+}
+
+.parts-table thead th {
+  font-weight: 600;
+}
+
+.parts-table th span,
+.parts-table small {
+  display: block;
+}
+
+.parts-table small {
+  margin-top: 0.25rem;
+  font-size: 0.87rem;
+}
+
+.parts-table td {
+  white-space: nowrap;
+}
+
+.parts-table tbody th {
+  width: 66%;
+}
+
+.report-warnings {
+  margin-bottom: 0;
+}
+
+.report-warnings li {
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--rule);
+  padding-block: 0.45rem;
+  line-height: 1.5;
+}
+
+.report-warnings [data-severity] {
+  padding-top: 0.14rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.report-warnings [data-severity="high"] {
+  color: #9b1633;
+}
+
+@media (max-width: 44rem) {
+  .report-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .grade-ladder {
+    max-width: 28rem;
+  }
+
+  .grade-threshold {
+    display: none;
+  }
+}
+
+@media (max-width: 32rem) {
+  .demo-list a {
+    grid-template-columns: 2.25rem 1fr auto;
+    gap: 0.15rem 0.65rem;
+  }
+
+  .demo-list .grade-badge {
+    grid-row: span 2;
+  }
+
+  .demo-list .demo-quantity {
+    grid-row: 2;
+    grid-column: 2;
+  }
+
+  .demo-list .demo-share {
+    grid-column: 3;
+    grid-row: 2;
+    font-size: 0.85rem;
+  }
+
+  .demo-list a > :last-child {
+    grid-column: 3;
+    grid-row: 1;
+    text-align: right;
+  }
+
+  .parts-table tbody th {
+    width: auto;
+  }
+
+  .parts-table td {
+    min-width: 4rem;
+  }
+}
