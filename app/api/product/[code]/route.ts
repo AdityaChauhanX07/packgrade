@@ -1,5 +1,5 @@
 import { planFixes } from "../../../../lib/engine/fixes";
-import { LookupError } from "../../../../lib/off/client";
+import { isLookupError } from "../../../../lib/off/client";
 import { lookupPack } from "../../../../lib/pack-lookup";
 
 type Context = { params: Promise<{ code: string }> };
@@ -24,7 +24,7 @@ export async function GET(_request: Request, { params }: Context) {
       fixes,
     });
   } catch (error) {
-    if (!(error instanceof LookupError)) throw error;
+    if (!isLookupError(error)) throw error;
     const headers = error.retryAfter ? { "Retry-After": String(error.retryAfter) } : undefined;
     return Response.json(
       { error: error.kind, message: error.message },

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { gradePack } from "../lib/engine/grade";
-import { createProductLookup } from "../lib/off/client";
+import { createProductLookup, isLookupError } from "../lib/off/client";
 import { parseProduct } from "../lib/off/product";
 
 const barcode = "0123456789012";
@@ -154,5 +154,12 @@ describe("Open Food Facts lookup", () => {
     const { lookup, request } = fixture();
     request.mockResolvedValueOnce(new Response("<!doctype html>"));
     await expect(lookup(barcode)).rejects.toMatchObject({ kind: "unavailable", status: 503 });
+  });
+
+  it("recognises lookup errors across independently loaded route modules", async () => {
+    vi.resetModules();
+    const { LookupError } = await import("../lib/off/client");
+    expect(isLookupError(new LookupError("limited", 10))).toBe(true);
+    expect(isLookupError(new Error("Unexpected failure"))).toBe(false);
   });
 });

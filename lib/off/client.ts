@@ -9,6 +9,7 @@ const queueCapacity = 3;
 const cacheCapacity = 512;
 const productTtl = 24 * 60 * 60 * 1000;
 const missingTtl = 5 * 60 * 1000;
+const lookupErrorTag = Symbol.for("packgrade.lookupError");
 
 const lookupErrors = {
   invalid: { status: 400, message: "Enter a barcode with 6 to 14 digits." },
@@ -18,6 +19,7 @@ const lookupErrors = {
 } as const;
 
 export class LookupError extends Error {
+  readonly [lookupErrorTag] = true;
   readonly status: number;
 
   constructor(readonly kind: keyof typeof lookupErrors, readonly retryAfter?: number) {
@@ -25,6 +27,12 @@ export class LookupError extends Error {
     this.name = "LookupError";
     this.status = lookupErrors[kind].status;
   }
+}
+
+export function isLookupError(error: unknown): error is LookupError {
+  // The API and report page can load separate copies of the class.
+  return error !== null && typeof error === "object"
+    && lookupErrorTag in error && error[lookupErrorTag] === true;
 }
 
 function retrySeconds(header: string | null) {

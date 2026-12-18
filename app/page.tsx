@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BarcodeForm } from "../components/barcode-form";
 import { GradeBadge, percent } from "../components/grade-display";
 import { gradePack } from "../lib/engine/grade";
 import { samples } from "../lib/samples";
@@ -16,6 +17,7 @@ export default function Home() {
           PackGrade estimates how much of a food pack can be recycled by design
           and shows where a change in material could help.
         </p>
+        <BarcodeForm />
         <Link className="report-link" href="/p/demo-water">View the sparkling water report <span aria-hidden>↗</span></Link>
       </div>
       <section id="demo-packs" className="report-section" aria-labelledby="demo-heading">

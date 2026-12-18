@@ -20,3 +20,11 @@ Run `npm run taxonomy` to regenerate the material, shape and recycling tables fr
 ## Demo reports
 
 The home page links to seven illustrative packs. Their reports run without the Open Food Facts API. The engine scores each component by material and shape, aggregates by weight, and recalculates the grade for proposed changes at the same weight. Grades use the model assumptions in the engine and do not certify recycling eligibility.
+
+## Live barcode lookup
+
+Set `OFF_USER_AGENT` in `.env.local` or in your deployment's server environment. Use the format `PackGrade/0.1 (your contact email or public project URL)` and restart the server. Live lookups need HTTPS access to `world.openfoodfacts.org`. On Node.js 24 behind an outbound proxy, start Node with `NODE_USE_ENV_PROXY=1` so server-side fetch uses the configured proxy.
+
+Enter a 6–14 digit barcode on the home page or call `GET /api/product/<barcode>`. The same endpoint accepts demo codes such as `demo-water`. A product found without packaging data returns its details with an empty parts list and no grade.
+
+The server spaces uncached requests five seconds apart and honours upstream retry windows. It caches products for 24 hours and missing barcodes for five minutes. These limits and caches are per running server process. Use a shared limiter and cache before scaling across processes behind a single outbound IP.

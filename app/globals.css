@@ -89,19 +89,77 @@ footer {
 }
 
 .report-link {
-  background: var(--ink);
-  color: var(--paper);
   display: inline-flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0.75rem 1rem;
-  margin-top: 1.5rem;
-  text-decoration: none;
+  gap: 0.4rem;
+  margin: 1rem 1.25rem 0 0;
   font-weight: 600;
 }
 
-.report-link:hover {
+.barcode-form {
+  width: min(100%, 34rem);
+  margin-top: 1.5rem;
+}
+
+.barcode-form label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+}
+
+.barcode-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+
+.barcode-controls input,
+.barcode-controls button {
+  min-height: 3.1rem;
+  padding: 0.6rem 0.85rem;
+  font: 600 1rem Barlow, sans-serif;
+}
+
+.barcode-controls input {
+  width: 100%;
+  border: 1px dashed var(--accent);
+  background: #e9ddc9;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.barcode-controls button {
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  cursor: pointer;
+}
+
+.barcode-controls button:hover:not(:disabled) {
   background: #1f405e;
+}
+
+.barcode-controls button:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.barcode-controls :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.barcode-form p {
+  margin: 0.4rem 0 0;
+  font-size: 0.95rem;
+}
+
+.barcode-error {
+  color: #9b1633;
+}
+
+.lookup-state {
+  padding-block: 3rem;
 }
 
 .demo-list,
@@ -162,6 +220,7 @@ footer {
   font-size: clamp(3rem, 7vw, 5.5rem);
   max-width: 15ch;
   line-height: 0.96;
+  overflow-wrap: anywhere;
 }
 
 .report-title > p,

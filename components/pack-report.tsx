@@ -1,16 +1,19 @@
 import { planFixes } from "../lib/engine/fixes";
-import type { Pack } from "../lib/engine/grade";
+import type { PackLookup } from "../lib/pack-lookup";
 import { GradeBadge, GradeLadder, grams, percent } from "./grade-display";
 
 const severityOrder = { high: 0, medium: 1, info: 2 } as const;
 
-export function PackReport({ pack, name, quantity }: { pack: Pack; name: string; quantity: string }) {
+export function PackReport({ entry }: { entry: PackLookup }) {
+  const { pack, name, code, source, brands } = entry;
+  const details = [source === "demo" ? "Demo pack" : `Barcode ${code}`, pack.quantity].filter(Boolean).join(" · ");
   const { before, after, dropIns, options, advice } = planFixes(pack);
   if (before.grade === null || before.score === null) {
     return (
-      <section className="report-title">
+      <section className="report-title lookup-state">
+        <p className="spec-label">{details}</p>
         <h1>{name}</h1>
-        <p>There is no packaging data to grade for this pack.</p>
+        <p className="report-note">There is no packaging data to grade for this pack.</p>
       </section>
     );
   }
@@ -23,8 +26,9 @@ export function PackReport({ pack, name, quantity }: { pack: Pack; name: string;
     <>
       <div className="report-summary">
         <div className="report-title">
-          <p className="spec-label">Demo pack · {quantity}</p>
+          <p className="spec-label">{details}</p>
           <h1>{name}</h1>
+          {brands && <p className="report-note">{brands}</p>}
           <p className="report-note">Design-for-recycling estimate</p>
           <dl className="report-metrics">
             <div>
