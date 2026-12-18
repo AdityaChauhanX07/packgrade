@@ -6,6 +6,7 @@ import { gradePack, type GradeReport, type Pack, type PackagingPart } from "../l
 import { materialRules } from "../lib/engine/materials";
 import { materialTaxonomy, shapeTaxonomy } from "../lib/engine/taxonomy";
 import { positiveNumber } from "../lib/engine/weights";
+import { createRedesignHash, weightInput, type RedesignProduct } from "../lib/redesign";
 import materials from "../lib/taxonomy/materials.json";
 import shapes from "../lib/taxonomy/shapes.json";
 import { GradeBadge, grams, percent } from "./grade-display";
@@ -15,18 +16,46 @@ const materialOptions = materials
   .sort((a, b) => a.name.localeCompare(b.name, "en"));
 const shapeOptions = [...shapes].sort((a, b) => a.name.localeCompare(b.name, "en"));
 
-type Props = { pack: Pack; original: GradeReport; dropIns: readonly PartSwap[] };
+type Props = {
+  product: RedesignProduct;
+  pack: Pack;
+  original: GradeReport;
+  dropIns: readonly PartSwap[];
+  initialDesign?: Pack;
+};
 
-export function PackSimulator({ pack, original, dropIns }: Props) {
-  const [design, setDesign] = useState(() => holdEstimatedWeights(pack, original.parts));
+type ShareNotice = { message: string; link?: string };
+
+export function PackSimulator({ product, pack, original, dropIns, initialDesign }: Props) {
+  const startDesign = () => initialDesign ?? holdEstimatedWeights(pack, original.parts);
+  const [design, setDesign] = useState(startDesign);
+  const [shareNotice, setShareNotice] = useState<ShareNotice | null>(null);
   const revised = gradePack(design);
   const byIndex = new Map(revised.parts.map((part) => [part.index, part]));
 
   function update(index: number, patch: Partial<PackagingPart>) {
+    setShareNotice(null);
     setDesign((current) => ({
       ...current,
       parts: current.parts.map((part, row) => row === index ? { ...part, ...patch } : part),
     }));
+  }
+
+  async function share() {
+    const linkData = createRedesignHash({ product, original: pack, design });
+    if ("error" in linkData) {
+      setShareNotice({ message: linkData.error });
+      return;
+    }
+
+    const url = new URL("/redesign", window.location.origin);
+    url.hash = linkData.hash;
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setShareNotice({ message: "Redesign link copied." });
+    } catch {
+      setShareNotice({ message: "Select and copy this redesign link.", link: url.href });
+    }
   }
 
   return (
@@ -54,19 +83,35 @@ export function PackSimulator({ pack, original, dropIns }: Props) {
 
       <div className="tool-actions">
         {dropIns.length > 0 && (
-          <button type="button" className="tool-button" onClick={() => setDesign((current) => applySwaps(current, dropIns))}>
+          <button type="button" className="tool-button" onClick={() => {
+            setShareNotice(null);
+            setDesign((current) => applySwaps(current, dropIns));
+          }}>
             Apply suggested fixes
           </button>
         )}
-        <button type="button" className="tool-button secondary" onClick={() => setDesign(holdEstimatedWeights(pack, original.parts))}>
-          Reset
+        <button type="button" className="tool-button secondary" onClick={() => {
+          setShareNotice(null);
+          setDesign(startDesign());
+        }}>
+          {initialDesign ? "Reset to shared design" : "Reset"}
         </button>
+        <button type="button" className="tool-button secondary" onClick={share}>Copy redesign link</button>
       </div>
+      {shareNotice && (
+        <div className="simulator-share">
+          <p role="status">{shareNotice.message}</p>
+          {shareNotice.link && (
+            <input type="url" aria-label="Redesign link" readOnly value={shareNotice.link}
+              onFocus={(event) => event.currentTarget.select()} />
+          )}
+        </div>
+      )}
 
       {original.parts.map((baseline) => {
         const { index } = baseline;
         const part = design.parts[index];
-        const weight = part.weight_specified ?? part.weight_measured ?? part.weight ?? part.estimatedUnitGrams;
+        const weight = weightInput(part);
         const count = positiveNumber(part.number_of_units ?? baseline.units);
         const invalidCount = !Number.isSafeInteger(count);
         const invalidWeight = weight !== undefined && weight !== "" && positiveNumber(weight) === undefined;
