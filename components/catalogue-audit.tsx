@@ -7,6 +7,7 @@ import {
 } from "../lib/audit";
 import { gradeBands } from "../lib/engine/grade";
 import { formatCatalogue, readSavedAudits, savedAuditPrefix, storeAudit, type SavedAudit } from "../lib/saved-audits";
+import { AuditComparison } from "./audit-comparison";
 import { GradeBadge, percent } from "./grade-display";
 import { SnapshotDate } from "./snapshot-date";
 
@@ -219,6 +220,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
           </ul>
         </details>
       )}
+      {savedAudits.length >= 2 && <AuditComparison audits={savedAudits} />}
 
       {entries.length > 0 && (
         <section ref={results} tabIndex={-1} className="report-section audit-results" aria-labelledby="audit-results-heading">

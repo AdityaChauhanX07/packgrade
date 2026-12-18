@@ -542,7 +542,8 @@ footer {
 .simulator :is(select, input):focus-visible,
 .audit-form textarea:focus-visible,
 .audit-save input:focus-visible,
-.saved-audits summary:focus-visible {
+.saved-audits summary:focus-visible,
+.audit-compare :is(summary, select):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -670,11 +671,14 @@ footer {
 
 .saved-audits {
   max-width: 40rem;
+}
+
+:is(.saved-audits, .audit-compare) {
   margin-block: 1.25rem;
   border-block: 1px solid var(--rule);
 }
 
-.saved-audits summary {
+:is(.saved-audits, .audit-compare) summary {
   padding-block: 0.7rem;
   font-weight: 600;
   cursor: pointer;
@@ -723,6 +727,79 @@ footer {
   background: var(--paper);
   color: var(--ink);
   font: inherit;
+}
+
+.audit-compare[open] {
+  padding-bottom: 1rem;
+}
+
+.audit-compare-controls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.5rem;
+}
+
+.audit-compare-controls label {
+  flex: 1 1 min(100%, 16rem);
+  min-width: 0;
+  max-width: 24rem;
+  font-weight: 600;
+}
+
+.audit-compare-controls select {
+  display: block;
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.55rem;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem Barlow, sans-serif;
+}
+
+.audit-compare-waste {
+  margin-top: 1.5rem;
+}
+
+.audit-compare-waste .report-metrics {
+  margin-top: 0.7rem;
+}
+
+.audit-compare .tool-intro {
+  max-width: 64ch;
+  margin-top: 0.6rem;
+  font-size: 1rem;
+}
+
+.audit-compare-table {
+  min-width: 43rem;
+}
+
+.audit-compare-table tbody th {
+  width: 22%;
+  overflow-wrap: anywhere;
+}
+
+.audit-compare-table td {
+  white-space: normal;
+}
+
+.audit-compare-grade {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.audit-compare-table [data-change="improved"] {
+  color: #145948;
+  font-weight: 600;
+}
+
+.audit-compare-table [data-change="declined"] {
+  color: #9b1633;
+  font-weight: 600;
 }
 
 .audit-mix {
