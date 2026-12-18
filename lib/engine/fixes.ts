@@ -3,7 +3,8 @@ import { plastics, unspecifiedMaterials } from "./materials";
 
 type Kind = "drop-in" | "redesign";
 type Swap = Pick<PackagingPart, "material" | "shape"> & { label: string; kind: Kind };
-type Candidate = Swap & { partIndex: number };
+export type PartSwap = Pick<PackagingPart, "material" | "shape"> & { partIndex: number };
+type Candidate = Swap & PartSwap;
 
 type Outcome = {
   score: number;
@@ -83,6 +84,24 @@ function instructions(part: GradedPart) {
   return null;
 }
 
+export function holdEstimatedWeights(pack: Pack, gradedParts: readonly GradedPart[]): Pack {
+  const parts = [...pack.parts];
+  for (const part of gradedParts) {
+    if (part.weightSource === "estimated") {
+      parts[part.index] = { ...parts[part.index], estimatedUnitGrams: part.unitGrams };
+    }
+  }
+  return { ...pack, parts };
+}
+
+export function applySwaps(pack: Pack, swaps: readonly PartSwap[]): Pack {
+  const parts = [...pack.parts];
+  for (const { partIndex, material, shape } of swaps) {
+    parts[partIndex] = { ...parts[partIndex], material, ...(shape ? { shape } : {}) };
+  }
+  return { ...pack, parts };
+}
+
 export function planFixes(pack: Pack) {
   const before = gradePack(pack);
   const options: Fix[] = [];
@@ -91,17 +110,10 @@ export function planFixes(pack: Pack) {
   if (before.score === null) return { before, options, advice, dropIns: [], after: null };
 
   // Keep the baseline mass fixed, including estimates, so each gain isolates a material change.
-  const parts = [...pack.parts];
-  for (const part of before.parts) {
-    if (part.weightSource === "estimated") parts[part.index] = { ...parts[part.index], weight: part.unitGrams };
-  }
+  const baseline = holdEstimatedWeights(pack, before.parts);
 
   function regrade(swaps: Candidate[]): Outcome | null {
-    const revised = [...parts];
-    for (const { partIndex, material, shape } of swaps) {
-      revised[partIndex] = { ...revised[partIndex], material, ...(shape ? { shape } : {}) };
-    }
-    const { score, grade, recyclableGrams } = gradePack({ ...pack, parts: revised });
+    const { score, grade, recyclableGrams } = gradePack(applySwaps(baseline, swaps));
     return score !== null && grade ? { score, grade, recyclableGrams } : null;
   }
 

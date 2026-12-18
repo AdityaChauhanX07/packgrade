@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planFixes } from "../lib/engine/fixes";
+import { applySwaps, holdEstimatedWeights, planFixes } from "../lib/engine/fixes";
 import { gradePack } from "../lib/engine/grade";
 import { findSample, samples } from "../lib/samples";
 
@@ -76,4 +76,15 @@ describe("fixes", () => {
     expect(clearPet?.score).toBe(50);
     expect(plan.after?.score).toBe(90);
   });
+});
+
+it("keeps weights and estimate provenance when applying a simulated swap", () => {
+  const pack = demo("cookies");
+  const plan = planFixes(pack);
+  const held = holdEstimatedWeights(pack, plan.before.parts);
+  const revised = gradePack(applySwaps(held, plan.dropIns));
+  expect(revised.score).toBe(plan.after?.score);
+  expect(revised.parts[0].weightSource).toBe("estimated");
+  expect(revised.confidence.weightCoverage).toBe(plan.before.confidence.weightCoverage);
+  expect(pack.parts[0].material).toBe("en:plastic");
 });

@@ -15,6 +15,7 @@ export type PackagingPart = {
   weight_specified?: number | string | null;
   weight_measured?: number | string | null;
   weight?: number | string | null;
+  estimatedUnitGrams?: number;
 };
 
 export type Pack = {
@@ -94,6 +95,8 @@ function weigh(part: PackagingPart, shape: Shape, material: Material, units: num
   if (measured !== undefined) return { unitGrams: measured, weightSource: "measured" as const };
   const provided = positiveNumber(part.weight);
   if (provided !== undefined) return { unitGrams: provided, weightSource: "provided" as const };
+  const estimate = positiveNumber(part.estimatedUnitGrams);
+  if (estimate !== undefined) return { unitGrams: estimate, weightSource: "estimated" as const };
 
   const perUnit = parseQuantity(part.quantity_per_unit);
   const packSize = parseQuantity(quantity);

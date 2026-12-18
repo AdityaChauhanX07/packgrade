@@ -1,6 +1,7 @@
 import { planFixes } from "../lib/engine/fixes";
 import type { PackLookup } from "../lib/pack-lookup";
 import { GradeBadge, GradeLadder, grams, percent } from "./grade-display";
+import { PackSimulator } from "./pack-simulator";
 
 const severityOrder = { high: 0, medium: 1, info: 2 } as const;
 
@@ -142,6 +143,7 @@ export function PackReport({ entry }: { entry: PackLookup }) {
           </ul>
         </section>
       )}
+      <PackSimulator pack={pack} original={before} dropIns={dropIns} />
     </>
   );
 }

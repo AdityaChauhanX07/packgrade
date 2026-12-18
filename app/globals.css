@@ -502,3 +502,123 @@ footer {
     min-width: 4rem;
   }
 }
+
+.report-section .tool-intro {
+  margin-top: 0.65rem;
+}
+
+.tool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-block: 1rem;
+}
+
+.tool-button {
+  border: 1px solid var(--ink);
+  padding: 0.55rem 0.85rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 1rem Barlow, sans-serif;
+  cursor: pointer;
+}
+
+.tool-button.secondary {
+  background: transparent;
+  color: var(--ink);
+}
+
+.tool-button:hover:not(:disabled) {
+  background: #1f405e;
+  color: var(--paper);
+}
+
+.tool-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tool-button:focus-visible,
+.simulator :is(select, input):focus-visible,
+.audit-form textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.simulator-comparison {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--rule);
+  margin-top: 1rem;
+  border-block: 1px solid var(--rule);
+}
+
+.simulator-comparison > div {
+  display: flex;
+  align-items: center;
+  align-content: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  padding: 0.85rem;
+  background: #e7eae4;
+}
+
+.simulator-comparison strong {
+  flex-basis: 100%;
+}
+
+.simulator-comparison .grade-badge {
+  flex: none;
+}
+
+.simulator-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(4rem, 0.5fr) minmax(8rem, 0.75fr);
+  gap: 0.75rem;
+  min-inline-size: 0;
+  padding: 0.7rem 0 1rem;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.simulator-part legend {
+  padding-right: 0.6rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.simulator-part label {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.simulator-part :is(select, input) {
+  width: 100%;
+  min-height: 2.5rem;
+  margin-top: 0.3rem;
+  padding: 0.35rem 0.45rem;
+  border: 1px dashed var(--accent);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem Barlow, sans-serif;
+}
+
+.simulator-part small {
+  display: block;
+  margin-top: 0.2rem;
+  font-weight: 400;
+}
+
+@media (max-width: 42rem) {
+  .simulator-part {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 24rem) {
+  .simulator-comparison {
+    grid-template-columns: 1fr;
+  }
+}
