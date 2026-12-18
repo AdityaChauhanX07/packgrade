@@ -98,7 +98,7 @@ export default function MethodologyPage() {
       <section className="report-section" aria-labelledby="materials-heading">
         <h2 id="materials-heading">Material scores</h2>
         <p>The starting shares below are model assumptions. If a specific Open Food Facts material has no explicit rule, PackGrade uses the nearest matching parent in the taxonomy.</p>
-        <div className="parts-table-wrap">
+        <div className="parts-table-wrap material-scores-wrap">
           <table className="parts-table">
             <thead><tr><th scope="col">Material class</th><th scope="col">Share</th><th scope="col">Reason</th></tr></thead>
             {Object.entries(materialGroups).map(([group, keys]) => (
@@ -106,7 +106,7 @@ export default function MethodologyPage() {
                 <tr className="material-group"><th scope="rowgroup" colSpan={3}>{group}</th></tr>
                 {keys.map((key) => {
                   const { name, share, reason } = materialClasses[key];
-                  return <tr key={key} id={`material-${key}`}><th scope="row">{name}</th><td>{percent(share)}</td><td>{reason}</td></tr>;
+                  return <tr key={key}><th scope="row"><span id={`material-${key}`} className="methodology-rule-anchor">{name}</span></th><td>{percent(share)}</td><td>{reason}</td></tr>;
                 })}
               </tbody>
             ))}

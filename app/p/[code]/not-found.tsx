@@ -11,6 +11,7 @@ export default function ProductNotFound() {
         <p className="report-note">Check the digits on the pack. If the product is missing, you can <a href="https://world.openfoodfacts.org/contribute">contribute it to Open Food Facts</a>.</p>
         <PackLookupForm />
         <Link className="report-link" href="/#demo-packs">Browse demo packs</Link>
+        <Link className="report-link" href="/#saved-heading">Browse dated backup reports</Link>
       </section>
     </main>
   );

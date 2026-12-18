@@ -60,6 +60,7 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
   const summary = summariseAudit(rows, volumes);
   const savedAudit = savedAudits.find(({ id }) => id === auditId);
   const completed = completedAuditRows(rows);
+  const annualChange = summary.afterTonnes - summary.beforeTonnes;
   const inputCount = parseCatalogue(input).entries?.length;
   const hasFixes = rows.some((row) => row.status === "graded" && row.changes.length > 0);
 
@@ -268,16 +269,21 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
           )}
           {rows.length > 0 && (
             <>
-              <dl className="report-metrics audit-metrics">
-                <div><dt>Below grade C</dt><dd>{summary.belowC} of {summary.graded}</dd></div>
-                {summary.withVolumes > 0 && <>
-                  <div><dt>Non-recyclable tonnes per year</dt><dd>{tonnes.format(summary.beforeTonnes)}</dd></div>
-                  <div><dt>Tonnes per year with all fixes</dt><dd>{tonnes.format(summary.afterTonnes)}</dd></div>
-                </>}
-              </dl>
-              {summary.withVolumes > 0 && (
+              {summary.withVolumes > 0 && <>
+                <div className="audit-headline">
+                  <p className="spec-label">Non-recyclable packaging per year</p>
+                  <div className="audit-headline-values">
+                    <div><small>Current</small><strong>{tonnes.format(summary.beforeTonnes)} t</strong></div>
+                    <span aria-hidden="true">→</span>
+                    <div><small>With all suggested drop-ins</small><strong>{tonnes.format(summary.afterTonnes)} t</strong></div>
+                    <span className="outcome-delta">
+                      {Math.abs(annualChange) >= 0.00005 && (annualChange < 0 ? "−" : "+")}{tonnes.format(Math.abs(annualChange))} t/yr
+                    </span>
+                  </div>
+                </div>
                 <p className="tool-intro">Annual totals cover {summary.withVolumes} of {summary.graded} graded products with yearly units.</p>
-              )}
+              </>}
+              <p className="tool-intro">{summary.belowC} of {summary.graded} graded packs below C.</p>
               <ul className="audit-mix" aria-label="Grade mix">
                 {gradeBands.map(({ grade }) => <li key={grade}><GradeBadge grade={grade} /><span>{summary.grades[grade]}</span></li>)}
               </ul>

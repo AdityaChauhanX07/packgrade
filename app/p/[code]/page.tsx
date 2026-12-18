@@ -40,6 +40,7 @@ export default async function ProductReport({ params }: Props) {
           <p className="report-note">{error.message}</p>
           {(error.retryAfter || error.kind === "unavailable") && <a className="report-link" href={`/p/${barcode}`}>Try again</a>}
           <Link className="report-link" href="/">Look up a different barcode</Link>
+          <Link className="report-link" href="/#saved-heading">Browse dated backup reports</Link>
         </section>
       </main>
     );
