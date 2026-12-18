@@ -3,7 +3,7 @@ import { planFixes } from "../../../lib/engine/fixes";
 import { isLookupError } from "../../../lib/off/client";
 import { lookupPack } from "../../../lib/pack-lookup";
 
-export const maxDuration = 180;
+export const maxDuration = 60;
 
 async function auditProduct(code: string): Promise<AuditRow> {
   try {

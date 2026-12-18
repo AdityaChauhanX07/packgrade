@@ -39,4 +39,4 @@ The grading assumptions, weight examples and sources are available at `/methodol
 
 ## Deployment
 
-Import the repository into a Next.js host with Node.js 24, or run `npm ci`, `npm run build` and `npm start` on a Node server. Set `OFF_USER_AGENT` and allow HTTPS requests to `world.openfoodfacts.org`. Keep streaming enabled for the audit endpoint and allow up to 180 seconds for a full uncached batch.
+Import the repository into a Next.js host with Node.js 24, or run `npm ci`, `npm run build` and `npm start` on a Node server. Set `OFF_USER_AGENT` and allow HTTPS requests to `world.openfoodfacts.org`. The audit page sends one lookup per request so a 20-item catalogue can complete within per-invocation limits. Use the same approach when calling the endpoint from another client on a serverless host.

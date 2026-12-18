@@ -43,38 +43,17 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
     setRunning(true);
 
     try {
-      const response = await fetch("/api/audit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ codes: catalogue.entries.map(({ code }) => code) }),
-        signal: controller.signal,
-      });
-      if (!response.ok || !response.body) {
-        setNotice("The audit could not start. Please try again.");
-        return;
-      }
-
-      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-      let remainder = "";
-      let received = 0;
-      try {
-        while (true) {
-          const chunk = await reader.read();
-          if (chunk.done) break;
-          const lines = (remainder + chunk.value).split("\n");
-          remainder = lines.pop() ?? "";
-          const batch = lines.filter(Boolean).map((line) => JSON.parse(line) as AuditRow);
-          if (batch.length) {
-            received += batch.length;
-            setRows((prior) => [...prior, ...batch]);
-          }
-        }
-      } finally {
-        reader.releaseLock();
-      }
-
-      if (received !== catalogue.entries.length) {
-        setNotice("The audit ended early. You can still export any results below.");
+      // Keep each request short enough for serverless function limits on a cold catalogue.
+      for (const { code } of catalogue.entries) {
+        const response = await fetch("/api/audit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ codes: [code] }),
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Audit request failed");
+        const row = JSON.parse(await response.text()) as AuditRow;
+        setRows((prior) => [...prior, row]);
       }
     } catch {
       setNotice(controller.signal.aborted
