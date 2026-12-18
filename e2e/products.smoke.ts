@@ -30,6 +30,18 @@ test("grades five captured retail products through the barcode API", async ({ re
 
 test("supports keyboard lookup and applies then resets a packaging fix on mobile", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
+  const water = page.locator(".demo-list a").filter({ hasText: "Sparkling water" });
+  await expect(water).toBeVisible();
+  const metrics = await water.locator(".demo-quantity, .demo-share, .demo-waste").evaluateAll((labels) =>
+    labels.map((label) => {
+      const { top, bottom } = label.getBoundingClientRect();
+      return { top, bottom };
+    }),
+  );
+  expect(metrics).toHaveLength(3);
+  expect(metrics[0].bottom).toBeLessThanOrEqual(metrics[1].top);
+  expect(metrics[1].bottom).toBeLessThanOrEqual(metrics[2].top);
+
   const barcode = page.getByRole("textbox", { name: "Barcode or product name" });
   await tabTo(page, barcode);
   await page.keyboard.type("123");

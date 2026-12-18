@@ -73,7 +73,7 @@ const warningTypes = {
 
 type WarningCode = keyof typeof warningTypes;
 
-export type Warning = { code: WarningCode; partIndex?: number } & (typeof warningTypes)[WarningCode];
+type Warning = { code: WarningCode; partIndex?: number } & (typeof warningTypes)[WarningCode];
 
 export type GradedPart = {
   index: number;

@@ -1,8 +1,8 @@
 import { productFields, parseCategoryTag, parseProductRecord, type Product } from "./product";
 import { createOffReader, LookupError, packGradeUserAgent, type OffConnection } from "./request";
 
-export const searchLimit = 12;
-export const searchQueryLimit = 80;
+const searchLimit = 12;
+const searchQueryLimit = 80;
 const categoryLimit = 40;
 const categoryPrefix = "categories:";
 

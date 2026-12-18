@@ -1,6 +1,6 @@
 import type { Pack } from "./engine/grade";
 
-export type Sample = Pack & {
+type Sample = Pack & {
   code: string;
   name: string;
   quantity: string;
