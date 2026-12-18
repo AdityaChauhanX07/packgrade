@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { AuditRow } from "../lib/audit";
-import { compareAudits } from "../lib/audit-comparison";
+import { auditComparisonCsv, compareAudits } from "../lib/audit-comparison";
 import { gradeFor } from "../lib/engine/grade";
+import type { SavedAudit } from "../lib/saved-audits";
 
 function grade(code: string, score: number, beforeGrams: number): AuditRow {
   return {
@@ -62,5 +63,36 @@ describe("saved audit comparison", () => {
       { code: "444444", change: "unavailable", tonnesChange: null },
       { code: "111111", change: "removed", tonnesChange: null },
     ]);
+  });
+
+  it("exports metadata, escaped text, and annual values only for matched barcodes", () => {
+    const first: SavedAudit = {
+      id: "baseline", name: "@Baseline", savedAt: "2026-12-17T08:00:00.000Z",
+      entries: [{ code: "0123456", unitsPerYear: 0 }, { code: "222222", unitsPerYear: 50_000 }],
+      rows: [grade("0123456", 44, 20), grade("222222", 86, 8)],
+    };
+    const second: SavedAudit = {
+      id: "follow-up", name: "Follow-up", savedAt: "2026-12-18T08:00:00.000Z",
+      entries: [{ code: "0123456", unitsPerYear: 100_000 }],
+      rows: [{ ...grade("0123456", 83, 10), name: '=1+"Pack, Inc."', capturedAt: "2026-12-18T07:00:00.000Z" }],
+    };
+
+    const [header, matched, removed, end] = auditComparisonCsv(first, second).split("\r\n");
+    expect(header).toContain('"baseline_matched_non_recyclable_tonnes_per_year","baseline_snapshot_captured_at"');
+    expect(header).toMatch(/"non_recyclable_tonnes_per_year_change"$/);
+    expect(matched).toBe([
+      '"0123456","\'=1+""Pack, Inc.""","improved"',
+      '"\'@Baseline","2026-12-17T08:00:00.000Z","graded","E",44,0,20,0,',
+      '"Follow-up","2026-12-18T08:00:00.000Z","graded","B",83,100000,10,1,"2026-12-18T07:00:00.000Z"',
+      "1",
+    ].join(","));
+    expect(removed).toBe([
+      '"222222","222222","removed"',
+      '"\'@Baseline","2026-12-17T08:00:00.000Z","graded","B",86,50000,8,,',
+      '"Follow-up","2026-12-18T08:00:00.000Z","outside-catalogue",,,,,,',
+      "",
+    ].join(","));
+    expect(end).toBe("");
+    expect(auditComparisonCsv(second, first).split("\r\n")[1]).toMatch(/,-1$/);
   });
 });

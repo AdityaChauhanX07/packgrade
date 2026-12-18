@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import {
   annualTonnes, auditCsv, auditLimit, parseCatalogue, rankAuditActions, summariseAudit, type AuditInput, type AuditRow,
 } from "../lib/audit";
+import { downloadCsv } from "../lib/csv";
 import { gradeBands } from "../lib/engine/grade";
 import { formatCatalogue, readSavedAudits, savedAuditPrefix, storeAudit, type SavedAudit } from "../lib/saved-audits";
 import { AuditComparison } from "./audit-comparison";
@@ -162,16 +163,6 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
     }
   }
 
-  function exportCsv() {
-    const csv = new Blob([auditCsv(rows, volumes)], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(csv);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "packgrade-audit.csv";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1_000);
-  }
-
   return (
     <>
       <form className="audit-form" onSubmit={audit}>
@@ -272,7 +263,8 @@ export function CatalogueAudit({ demoCatalogue }: { demoCatalogue: string }) {
                   <input id="audit-name" value={auditName} onChange={(event) => setAuditName(event.target.value)}
                     placeholder="Catalogue audit" maxLength={80} aria-describedby="audit-save-hint" disabled={running} />
                   <button type="submit" className="tool-button secondary" disabled={running}>Save audit</button>
-                  <button type="button" className="tool-button secondary" onClick={exportCsv}>Export CSV</button>
+                  <button type="button" className="tool-button secondary"
+                    onClick={() => downloadCsv("packgrade-audit.csv", auditCsv(rows, volumes))}>Export CSV</button>
                 </div>
                 <p className="tool-intro" id="audit-save-hint">Saved audits are stored in this browser.</p>
                 <p role="status" className="tool-intro" hidden={!saveNotice}>{saveNotice}</p>

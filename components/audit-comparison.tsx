@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { compareAudits, type AuditComparisonProduct } from "../lib/audit-comparison";
+import { auditComparisonCsv, compareAudits, type AuditComparisonProduct } from "../lib/audit-comparison";
+import { downloadCsv } from "../lib/csv";
 import type { SavedAudit } from "../lib/saved-audits";
 import { GradeBadge, grams, percent } from "./grade-display";
 import { SnapshotDate } from "./snapshot-date";
@@ -70,7 +71,7 @@ export function AuditComparison({ audits }: { audits: SavedAudit[] }) {
           setFollowUp(baselineId);
         }}>Swap audits</button>
       </div>
-      {comparison ? (
+      {comparison && baseline && followUp ? (
         <>
           <dl className="report-metrics">
             <div><dt>Grades improved</dt><dd>{comparison.grades.improved}</dd></div>
@@ -95,6 +96,12 @@ export function AuditComparison({ audits }: { audits: SavedAudit[] }) {
               <p className="tool-intro">Annual change needs at least one barcode with a grade and yearly units in both audits.</p>
             )}
           </section>
+          <div className="tool-actions">
+            <button type="button" className="tool-button secondary"
+              onClick={() => downloadCsv("packgrade-audit-comparison.csv", auditComparisonCsv(baseline, followUp))}>
+              Export comparison CSV
+            </button>
+          </div>
           <div className="parts-table-wrap" role="region" aria-label="Saved audit comparison table" tabIndex={0}>
             <table className="parts-table audit-compare-table">
               <thead>
@@ -104,18 +111,15 @@ export function AuditComparison({ audits }: { audits: SavedAudit[] }) {
                 </tr>
               </thead>
               <tbody>
-                {comparison.products.map(({ code, baseline, followUp, change, tonnesChange }) => {
-                  const name = followUp?.row?.name ?? baseline?.row?.name;
-                  return (
-                    <tr key={code}>
-                      <th scope="row"><strong>{name ?? code}</strong>{name && <small>{code}</small>}</th>
-                      <ProductAuditCell product={baseline} />
-                      <ProductAuditCell product={followUp} />
-                      <td data-change={change}>{changeLabels[change]}</td>
-                      <td>{tonnesChange === null ? "—" : signedTonnes.format(tonnesChange)}</td>
-                    </tr>
-                  );
-                })}
+                {comparison.products.map(({ code, name, baseline, followUp, change, tonnesChange }) => (
+                  <tr key={code}>
+                    <th scope="row"><strong>{name ?? code}</strong>{name && <small>{code}</small>}</th>
+                    <ProductAuditCell product={baseline} />
+                    <ProductAuditCell product={followUp} />
+                    <td data-change={change}>{changeLabels[change]}</td>
+                    <td>{tonnesChange === null ? "—" : signedTonnes.format(tonnesChange)}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

@@ -1,3 +1,4 @@
+import { formatCsv } from "./csv";
 import { gradeBands, type Grade, type GradeReport } from "./engine/grade";
 import { parsePackCode } from "./pack-code";
 
@@ -119,13 +120,6 @@ export function summariseAudit(rows: readonly AuditRow[], units: ReadonlyMap<str
   return { grades, graded, belowC, withVolumes, beforeTonnes, afterTonnes };
 }
 
-function csvCell(value: string | number | null) {
-  if (value === null) return "";
-  if (typeof value === "number") return String(value);
-  const safe = /^\s*[=+@-]/.test(value) ? "'" + value : value;
-  return '"' + safe.replaceAll('"', '""') + '"';
-}
-
 export function auditCsv(rows: readonly AuditRow[], units: ReadonlyMap<string, number | null>) {
   const records = rows.map((row) => {
     const volume = units.get(row.code) ?? null;
@@ -140,5 +134,5 @@ export function auditCsv(rows: readonly AuditRow[], units: ReadonlyMap<string, n
     "non_recyclable_g_per_pack", "non_recyclable_g_after_drop_ins", "tonnes_per_year", "tonnes_after_drop_ins", "note",
     "confidence", "estimated_tonnes_avoided_per_year", "suggested_drop_ins", "snapshot_captured_at",
   ];
-  return [header, ...records].map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
+  return formatCsv([header, ...records]);
 }

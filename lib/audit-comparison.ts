@@ -1,5 +1,7 @@
 import { annualTonnes, type AuditInput, type AuditRow } from "./audit";
+import { formatCsv } from "./csv";
 import { gradeBands } from "./engine/grade";
+import type { SavedAudit } from "./saved-audits";
 
 type Catalogue = { entries: readonly AuditInput[]; rows: readonly AuditRow[] };
 type GradeChange = "added" | "removed" | "unavailable" | "unchanged" | "improved" | "declined";
@@ -46,8 +48,40 @@ export function compareAudits(baseline: Catalogue, followUp: Catalogue) {
       annual.after += followUp.tonnes;
       tonnesChange = followUp.tonnes - baseline.tonnes;
     }
-    return { code, baseline, followUp, change, tonnesChange };
+    const name = followUp?.row?.name ?? baseline?.row?.name ?? null;
+    return { code, name, baseline, followUp, change, tonnesChange };
   });
 
   return { products, grades, annual };
+}
+
+const auditColumns = [
+  "audit", "saved_at", "status", "grade", "recyclable_share_percent", "units_per_year",
+  "non_recyclable_g_per_pack", "matched_non_recyclable_tonnes_per_year", "snapshot_captured_at",
+];
+
+function auditCells(audit: SavedAudit, product: AuditComparisonProduct | undefined, matched: boolean) {
+  const row = product?.row;
+  const grade = row?.status === "graded" ? row : null;
+  return [
+    audit.name, audit.savedAt, row?.status ?? (product ? "unchecked" : "outside-catalogue"),
+    grade?.grade ?? null, grade?.score ?? null, product?.unitsPerYear ?? null, grade?.beforeGrams ?? null,
+    matched ? product?.tonnes ?? null : null, row?.capturedAt ?? null,
+  ];
+}
+
+export function auditComparisonCsv(baseline: SavedAudit, followUp: SavedAudit) {
+  const header = [
+    "barcode", "product", "grade_change",
+    ...auditColumns.map((column) => `baseline_${column}`),
+    ...auditColumns.map((column) => `follow_up_${column}`),
+    "non_recyclable_tonnes_per_year_change",
+  ];
+  const { products } = compareAudits(baseline, followUp);
+  return formatCsv([header, ...products.map((product) => [
+    product.code, product.name, product.change,
+    ...auditCells(baseline, product.baseline, product.tonnesChange !== null),
+    ...auditCells(followUp, product.followUp, product.tonnesChange !== null),
+    product.tonnesChange,
+  ])]);
 }
