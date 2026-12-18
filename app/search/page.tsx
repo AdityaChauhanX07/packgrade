@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ProductMatches } from "../../components/product-matches";
-import { ProductSearchForm } from "../../components/product-search-form";
+import { PackLookupForm } from "../../components/pack-lookup-form";
 import { SiteHeader } from "../../components/site-header";
 import { isLookupError } from "../../lib/off/request";
 import { findProductNames, searchErrorMessage, type SearchMatch } from "../../lib/search";
@@ -27,11 +27,11 @@ export default async function SearchPage({ searchParams }: Props) {
 
   return (
     <main className="spec-sheet">
-      <SiteHeader current="search" />
+      <SiteHeader current="search" showLookup={false} />
       <div className="report-title lookup-state">
         <h1>Find a product</h1>
         <p className="report-note">Search Open Food Facts by name. Select two or three results to compare their packaging.</p>
-        <ProductSearchForm query={query} />
+        <PackLookupForm query={query} />
       </div>
 
       {query && (

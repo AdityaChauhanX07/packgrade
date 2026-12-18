@@ -8,10 +8,12 @@ import { PackSimulator } from "./pack-simulator";
 
 export function SharedRedesign() {
   const [hash, setHash] = useState<string>();
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     function readLink() {
       setHash(window.location.hash);
+      setEditing(false);
     }
 
     readLink();
@@ -38,13 +40,15 @@ export function SharedRedesign() {
   const { before, dropIns } = planFixes(original);
   return (
     <>
-      <div className="report-title lookup-state">
-        <p className="spec-label">Shared redesign</p>
-        <h1>{product.name}</h1>
-        <p className="report-note">This link saves the original pack and the proposed changes. Scores use PackGrade’s current rules.</p>
-        <Link className="report-link" href={`/p/${product.code}`} prefetch={false}>Open current product report</Link>
+      <div className="shared-tools">
+        <p className="tool-intro">The link contains the original pack and proposed changes. Scores use the current rules.</p>
+        <div className="tool-actions">
+          <Link className="tool-button secondary" href={`/p/${product.code}`} prefetch={false}>Open current product report</Link>
+          {!editing && <button type="button" className="tool-button" onClick={() => setEditing(true)}>Edit a copy</button>}
+        </div>
       </div>
-      <PackSimulator key={hash} product={product} pack={original} original={before} dropIns={dropIns} initialDesign={design} />
+      <PackSimulator key={hash} product={product} details={editing ? "Shared redesign · editing a copy" : "Shared redesign · read-only"}
+        pack={original} original={before} dropIns={dropIns} initialDesign={design} readOnly={!editing} />
       <footer>
         {product.code.startsWith("demo-") ? (
           <>Illustrative pack. Materials and shapes use the <a href="https://world.openfoodfacts.org/">Open Food Facts</a> taxonomy.</>

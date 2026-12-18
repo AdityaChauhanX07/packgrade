@@ -1,10 +1,9 @@
+import Link from "next/link";
 import { planFixes } from "../lib/engine/fixes";
 import type { PackLookup } from "../lib/pack-lookup";
 import { AlternativePacks } from "./alternative-packs";
-import { GradeBadge, GradeLadder, grams, percent } from "./grade-display";
+import { GradeBadge, percent } from "./grade-display";
 import { PackSimulator } from "./pack-simulator";
-
-const severityOrder = { high: 0, medium: 1, info: 2 } as const;
 
 export function PackReport({ entry }: { entry: PackLookup }) {
   const { pack, name, code, source, brands } = entry;
@@ -16,46 +15,19 @@ export function PackReport({ entry }: { entry: PackLookup }) {
         <p className="spec-label">{details}</p>
         <h1>{name}</h1>
         <p className="report-note">There is no packaging data to grade for this pack.</p>
+        <Link className="report-link" href={`/search?q=${encodeURIComponent(name)}`}>Search for a similar product</Link>
+        {source !== "demo" && <a className="report-link" href={`https://world.openfoodfacts.org/product/${code}`}>Open in Open Food Facts</a>}
       </section>
     );
   }
 
   const names = new Map(before.parts.map((part) => [part.index, part.shapeName]));
-  const warnings = [...before.warnings].sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity]);
   const redesigns = options.filter(({ kind }) => kind === "redesign");
 
   return (
     <>
-      <div className="report-summary">
-        <div className="report-title">
-          <p className="spec-label">{details}</p>
-          <h1>{name}</h1>
-          {brands && <p className="report-note">{brands}</p>}
-          <p className="report-note">Design-for-recycling estimate</p>
-          <dl className="report-metrics">
-            <div>
-              <dt>Recyclable share</dt>
-              <dd>{percent(before.score)}</dd>
-            </div>
-            <div>
-              <dt>Non-recyclable mass</dt>
-              <dd>{grams(before.totalGrams - before.recyclableGrams)}</dd>
-            </div>
-            <div>
-              <dt>Total packaging</dt>
-              <dd>{grams(before.totalGrams)}</dd>
-            </div>
-          </dl>
-        </div>
-        <GradeLadder grade={before.grade} />
-      </div>
-
-      <div className="report-confidence">
-        <strong>{before.confidence.level} confidence</strong>
-        <span>{percent(100 * before.confidence.materialCoverage)} of mass with specified materials</span>
-        <span>{percent(100 * before.confidence.weightCoverage)} of mass with supplied weights</span>
-        <span>{before.confidence.complete ? "Complete parts list" : "Parts list may be incomplete"}</span>
-      </div>
+      <PackSimulator key={code} product={{ code, name }} details={details} brands={brands}
+        pack={pack} original={before} dropIns={dropIns} />
 
       <section className="report-section" aria-labelledby="fix-heading">
         <h2 id="fix-heading">What could improve the grade?</h2>
@@ -68,7 +40,7 @@ export function PackReport({ entry }: { entry: PackLookup }) {
                   <span aria-label="changes to">→</span>
                   <GradeBadge grade={after.grade} />
                 </div>
-                <p>{percent(before.score)} → {percent(after.score)} recyclable by weight</p>
+                <p>{percent(before.score)} → {percent(after.score)} recyclable by weight{before.confidence.level === "low" && " if the recorded parts are correct"}</p>
               </div>
               <div>
                 <h3>Best drop-in changes</h3>
@@ -102,51 +74,6 @@ export function PackReport({ entry }: { entry: PackLookup }) {
 
       {source === "open-food-facts" && <AlternativePacks key={code} code={code} />}
 
-      <section className="report-section" aria-labelledby="parts-heading">
-        <h2 id="parts-heading">Packaging parts</h2>
-        <div className="parts-table-wrap" role="region" aria-labelledby="parts-heading" tabIndex={0}>
-          <table className="parts-table">
-            <thead>
-              <tr><th scope="col">Part and material</th><th scope="col">Mass</th><th scope="col">Recyclable share</th></tr>
-            </thead>
-            <tbody>
-              {before.parts.map((part) => (
-                <tr key={part.index}>
-                  <th scope="row">
-                    <strong>{part.shapeName}</strong>
-                    <span>{part.materialName}</span>
-                    <small>{part.reasons.join(" ")}</small>
-                  </th>
-                  <td>
-                    {grams(part.grams)}
-                    {part.units > 1 && <small>{part.units} × {grams(part.unitGrams)}</small>}
-                    {part.weightSource === "estimated" && <small>Estimated</small>}
-                  </td>
-                  <td>{percent(part.share)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {warnings.length > 0 && (
-        <section className="report-section" aria-labelledby="warnings-heading">
-          <h2 id="warnings-heading">Recycling concerns</h2>
-          <ul className="report-warnings">
-            {warnings.map((warning) => (
-              <li key={`${warning.code}-${warning.partIndex ?? "pack"}`}>
-                <span data-severity={warning.severity}>{warning.severity}</span>
-                <span>
-                  {warning.partIndex !== undefined && <strong>{names.get(warning.partIndex)} · </strong>}
-                  {warning.message}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <PackSimulator key={code} product={{ code, name }} pack={pack} original={before} dropIns={dropIns} />
     </>
   );
 }

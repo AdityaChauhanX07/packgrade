@@ -34,7 +34,7 @@ const measures: { label: string; value: (plan: Plan) => ReactNode }[] = [
         <span className="compare-grade"><GradeBadge grade={after.grade} /> {percent(after.score)} recyclable</span>
         <small>{dropIns.map(({ label }) => label).join(", ")}</small>
       </>
-    ) : "No suggested drop-in",
+    ) : "No drop-in suggested",
   },
 ];
 

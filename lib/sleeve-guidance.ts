@@ -21,6 +21,7 @@ export type SleeveDetails = {
 
 export type GuidanceLink = { label: string; url: string };
 type SleeveFinding = { text: string; protocols?: readonly SleeveProtocol[] };
+type CoverageFinding = SleeveFinding & { outcome: "To enter" | "Needs bottle volume" | "Within limit" | "Over limit" };
 
 export const sleeveSources = {
   apr: {
@@ -61,20 +62,20 @@ export function sleeveCoverage(value: SleeveDetails["coverage"]) {
   return Number.isFinite(coverage) && coverage >= 0 && coverage <= 100 ? coverage : undefined;
 }
 
-export function sleeveSortingGuidance(details: SleeveDetails, material: Material): SleeveFinding {
+export function sleeveSortingGuidance(details: SleeveDetails, material: Material): CoverageFinding {
   const smallLimit = 55;
   const largeLimit = 75;
   const coverage = sleeveCoverage(details.coverage);
   const limit = details.bottleSize && (details.bottleSize === "over-550" ? largeLimit : smallLimit);
 
   if (coverage === undefined) {
-    return { text: `APR prefers coverage up to ${smallLimit}% for bottles up to 550 mL and up to ${largeLimit}% for larger bottles.` };
+    return { outcome: "To enter", text: `APR prefers coverage up to ${smallLimit}% for bottles up to 550 mL and up to ${largeLimit}% for larger bottles.` };
   }
   if (limit === undefined && coverage > smallLimit && coverage <= largeLimit) {
-    return { text: `Select the bottle body volume. APR’s preferred limits are ${smallLimit}% up to 550 mL and ${largeLimit}% for larger bottles.` };
+    return { outcome: "Needs bottle volume", text: `Select the bottle body volume. APR’s preferred limits are ${smallLimit}% up to 550 mL and ${largeLimit}% for larger bottles.` };
   }
   if (coverage <= (limit ?? smallLimit)) {
-    return { text: limit === undefined ? "Coverage is within APR’s preferred limit for either bottle size."
+    return { outcome: "Within limit", text: limit === undefined ? "Coverage is within APR’s preferred limit for either bottle size."
       : `Coverage is within APR’s ${limit}% preferred limit.` };
   }
 
@@ -82,11 +83,12 @@ export function sleeveSortingGuidance(details: SleeveDetails, material: Material
     : `Coverage exceeds APR’s ${limit}% preferred limit.`;
   if (nonPetFilms.has(material)) {
     return {
+      outcome: "Over limit",
       text: `${exceeded} APR calls for a near-infrared sorting test (SORT-S-01) and a colour sorting test for clear PET (SORT-S-04).`,
       protocols: ["SORT-S-01", "SORT-S-04"],
     };
   }
-  return { text: `${exceeded} Check APR’s sorting requirements for the specific sleeve film. Crystallizable PET films have separate criteria.` };
+  return { outcome: "Over limit", text: `${exceeded} Check APR’s sorting requirements for the specific sleeve film. Crystallizable PET films have separate criteria.` };
 }
 
 export function sleeveFloatGuidance(floatResult: SleeveDetails["floatResult"]): SleeveFinding {
@@ -102,22 +104,22 @@ export function trackedSleeveProtocols(details: SleeveDetails, material: Materia
   ]);
 }
 
-export function recyClassSortingGuidance({ recyClassCoverage, bottleSize }: SleeveDetails): SleeveFinding {
+export function recyClassSortingGuidance({ recyClassCoverage, bottleSize }: SleeveDetails): CoverageFinding {
   const smallLimit = 50;
   const largeLimit = 70;
   const coverage = sleeveCoverage(recyClassCoverage);
   const limits = `RecyClass suggests up to ${smallLimit}% coverage for bottles up to 500 mL and up to ${largeLimit}% for larger bottles.`;
 
-  if (coverage === undefined) return { text: limits };
+  if (coverage === undefined) return { outcome: "To enter", text: limits };
   // Older redesigns may only specify that the bottle is within APR’s 550 mL limit.
   const limit = !bottleSize || bottleSize === "up-to-550" ? undefined
     : bottleSize === "up-to-500" ? smallLimit : largeLimit;
   if (limit === undefined && coverage > smallLimit && coverage <= largeLimit) {
-    return { text: `Select whether the bottle is above 500 mL. ${limits}` };
+    return { outcome: "Needs bottle volume", text: `Select whether the bottle is above 500 mL. ${limits}` };
   }
   const scope = limit === undefined ? "RecyClass’s guideline for either bottle size" : `RecyClass’s ${limit}% guideline`;
-  return coverage <= (limit ?? smallLimit) ? { text: `Coverage is within ${scope}.` }
-    : { text: `Coverage exceeds ${scope}. Review the Sorting Evaluation Protocol.`, protocols: ["SEP-01"] };
+  return coverage <= (limit ?? smallLimit) ? { outcome: "Within limit", text: `Coverage is within ${scope}.` }
+    : { outcome: "Over limit", text: `Coverage exceeds ${scope}. Review the Sorting Evaluation Protocol.`, protocols: ["SEP-01"] };
 }
 
 export function recyClassSleeveGuidance(material: Material, floatResult: SleeveDetails["floatResult"]) {

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PackReport } from "../../../components/pack-report";
 import { SnapshotDate } from "../../../components/snapshot-date";
-import { comparisonPath } from "../../../lib/compare";
 import { parseBarcode } from "../../../lib/off/barcode";
 import { isLookupError } from "../../../lib/off/client";
 import { lookupPack, type PackLookup } from "../../../lib/pack-lookup";
@@ -59,8 +58,6 @@ export default async function ProductReport({ params }: Props) {
       )}
       <PackReport entry={entry} />
       <footer>
-        <Link href={comparisonPath([entry.code])} prefetch={false}>Compare this packaging</Link>
-        {" · "}
         {entry.source === "demo" ? (
           <>Parts and weights illustrate a sample scenario. Materials and shapes use the <a href="https://world.openfoodfacts.org/">Open Food Facts</a> taxonomy.</>
         ) : (

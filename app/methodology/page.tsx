@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { GradeBadge, grams, percent } from "../../components/grade-display";
 import { SiteHeader } from "../../components/site-header";
 import { minimumGain, sizeTolerance } from "../../lib/alternatives";
-import { confidenceLevels, confidenceWeights, gradeBands, shapeAdjustments } from "../../lib/engine/grade";
+import { confidenceLevels, confidenceWeights, gradeBands, gradePack, shapeAdjustments } from "../../lib/engine/grade";
 import { materialClasses, type Material } from "../../lib/engine/materials";
 import type { Shape } from "../../lib/engine/shapes";
+import { findSample } from "../../lib/samples";
 import { estimateWeight, parseQuantity } from "../../lib/engine/weights";
 import { GuidanceComparison } from "./guidance-comparison";
 
@@ -20,11 +22,36 @@ const weightExamples: { name: string; shape: Shape; material: Material; quantity
   { name: "Plastic cap", shape: "cap", material: "hdpe" },
 ];
 
+const materialGroups = {
+  PET: ["clearPet", "pet", "colouredPet", "opaquePet", "petg"],
+  "Other plastics": ["hdpe", "pp", "pe", "ldpe", "ps", "eps", "pvc", "otherPlastic", "compostable"],
+  "Mixed or unspecified plastic": ["plastic", "softPlastic", "hardPlastic", "metallised", "composite"],
+  "Paper and carton": ["coatedPaper", "carton", "paper", "waxedPaper"],
+  Glass: ["glass", "specialGlass"],
+  Metal: ["aluminium", "foil", "steel", "metal"],
+  Other: ["wood", "textile", "ceramic", "battery", "unknown"],
+} satisfies Record<string, Material[]>;
+
+const contents = [
+  ["grade-method", "Grade bands"], ["worked-example", "Worked example"], ["materials-heading", "Material scores"],
+  ["shapes-heading", "Shape and compatibility"], ["guidance-check", "Guidance comparison"],
+  ["weights-heading", "Weights and confidence"], ["changes-heading", "Suggested changes"],
+  ["alternatives-method", "Similar packs"], ["sources-heading", "Sources"],
+];
+
 export default function MethodologyPage() {
+  const sample = findSample("demo-water");
+  const example = sample && gradePack(sample);
   return (
     <main className="spec-sheet methodology">
       <SiteHeader current="methodology" />
 
+      <div className="methodology-grid">
+      <nav className="methodology-contents" aria-label="On this page">
+        <h2 className="spec-label">On this page</h2>
+        <ul>{contents.map(([id, title]) => <li key={id}><a href={`#${id}`}>{title}</a></li>)}</ul>
+      </nav>
+      <article>
       <div className="report-title lookup-state">
         <h1>How PackGrade scores a pack</h1>
         <p className="report-note">A design-for-recycling estimate based on the mass and material of each packaging part.</p>
@@ -54,17 +81,35 @@ export default function MethodologyPage() {
         <p>These grades are PackGrade estimates. They do not certify a pack under EU rules or say what a local collection programme accepts.</p>
       </section>
 
+      {example && example.score !== null && (
+        <section className="report-section" aria-labelledby="worked-example">
+          <h2 id="worked-example">Worked example · Sparkling water</h2>
+          <p>Each part contributes its mass multiplied by its recyclable share.</p>
+          <ul className="method-list">
+            {example.parts.map((part) => <li key={part.index}>
+              {part.shapeName} · {grams(part.grams)} × {percent(part.share)} = {grams(part.grams * part.share / 100)} recyclable
+            </li>)}
+          </ul>
+          <p>{grams(example.recyclableGrams)} of {grams(example.totalGrams)} is recyclable by design. That is {percent(example.score)} (grade {example.grade}), with {grams(example.totalGrams - example.recyclableGrams)} of non-recyclable mass.</p>
+          <Link className="report-link" href="/p/demo-water">Open the Sparkling water workbench</Link>
+        </section>
+      )}
+
       <section className="report-section" aria-labelledby="materials-heading">
         <h2 id="materials-heading">Material scores</h2>
         <p>The starting shares below are model assumptions. If a specific Open Food Facts material has no explicit rule, PackGrade uses the nearest matching parent in the taxonomy.</p>
         <div className="parts-table-wrap">
           <table className="parts-table">
             <thead><tr><th scope="col">Material class</th><th scope="col">Share</th><th scope="col">Reason</th></tr></thead>
-            <tbody>
-              {Object.values(materialClasses).map(({ name, share, reason }) => (
-                <tr key={name}><th scope="row">{name}</th><td>{percent(share)}</td><td>{reason}</td></tr>
-              ))}
-            </tbody>
+            {Object.entries(materialGroups).map(([group, keys]) => (
+              <tbody key={group}>
+                <tr className="material-group"><th scope="rowgroup" colSpan={3}>{group}</th></tr>
+                {keys.map((key) => {
+                  const { name, share, reason } = materialClasses[key];
+                  return <tr key={key} id={`material-${key}`}><th scope="row">{name}</th><td>{percent(share)}</td><td>{reason}</td></tr>;
+                })}
+              </tbody>
+            ))}
           </table>
         </div>
       </section>
@@ -72,13 +117,14 @@ export default function MethodologyPage() {
       <section className="report-section" aria-labelledby="shapes-heading">
         <h2 id="shapes-heading">Shape and compatibility</h2>
         <ul className="method-list">
-          <li>Flexible plastics are capped at {percent(shapeAdjustments.flexible.share)}.</li>
-          <li>Small parts keep {percent(100 * shapeAdjustments.small.factor)} of their material score.</li>
-          <li>PET trays, pots, boxes and other thermoforms are capped at {percent(shapeAdjustments.thermoform.share)}.</li>
-          <li>Bricks made of paper or unknown material are treated as beverage cartons at {percent(shapeAdjustments.carton.share)}.</li>
-          <li>PVC or PETG labels and sleeves alongside a PET bottle are scored at {percent(shapeAdjustments.contamination.share)}.</li>
-          <li>Unknown materials generally score 0%. Gas and no-material entries are excluded from the mass.</li>
+          <li id="shape-flexible">Flexible plastics are capped at {percent(shapeAdjustments.flexible.share)}. <small>Illustrative example · Polypropylene film.</small></li>
+          <li id="shape-small">Small parts keep {percent(100 * shapeAdjustments.small.factor)} of their material score. <small>Illustrative example · Aluminium coffee capsule.</small></li>
+          <li id="shape-thermoform">PET trays, pots, boxes and other thermoforms are capped at {percent(shapeAdjustments.thermoform.share)}. <small>Illustrative example · Clear PET tray.</small></li>
+          <li id="shape-carton">Bricks made of paper or unknown material are treated as beverage cartons at {percent(shapeAdjustments.carton.share)}. <small>Illustrative example · Paper brick.</small></li>
+          <li id="shape-contamination">PVC or PETG labels and sleeves alongside a PET bottle are scored at {percent(shapeAdjustments.contamination.share)}. <small>Seen in <Link href="/p/demo-water">Sparkling water</Link>.</small></li>
         </ul>
+        <h3>Data handling</h3>
+        <p>Unknown materials generally score 0%. Gas and no-material entries are excluded from the mass.</p>
       </section>
 
       <GuidanceComparison />
@@ -140,6 +186,8 @@ export default function MethodologyPage() {
           <li><a href="https://plasticsrecycling.org/apr-design-hub/apr-design-guide-overview/">APR Design Guide for Plastics Recyclability</a></li>
         </ul>
       </section>
+      </article>
+      </div>
     </main>
   );
 }

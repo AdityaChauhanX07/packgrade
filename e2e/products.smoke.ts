@@ -30,9 +30,9 @@ test("grades five captured retail products through the barcode API", async ({ re
 
 test("supports keyboard lookup and applies then resets a packaging fix on mobile", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
-  const barcode = page.getByRole("textbox", { name: "Product barcode" });
+  const barcode = page.getByRole("textbox", { name: "Barcode or product name" });
   await tabTo(page, barcode);
-  await page.keyboard.type("not-a-barcode");
+  await page.keyboard.type("123");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("Enter a barcode with 6 to 14 digits.");
   await expect(barcode).toHaveAttribute("aria-invalid", "true");
@@ -42,14 +42,19 @@ test("supports keyboard lookup and applies then resets a packaging fix on mobile
 
   await page.goto("/p/demo-water", { waitUntil: "networkidle" });
   const simulator = page.getByRole("region", { name: "Redesign simulator" });
-  const redesign = simulator.locator(".simulator-comparison > div").nth(1);
+  const sleeve = simulator.getByRole("button", { name: /^Sleeve, 3.5 g/ });
+  await tabTo(page, sleeve);
+  await page.keyboard.press("Enter");
+  await expect(sleeve).toHaveAttribute("aria-pressed", "true");
+  await expect(simulator.getByRole("combobox", { name: "Sleeve material" })).toBeVisible();
+  const redesign = simulator.locator(".workbench-outcome");
   await tabTo(page, simulator.getByRole("button", { name: "Apply suggested fixes" }));
   await page.keyboard.press("Enter");
-  await expect(redesign).toContainText("89.4% recyclable");
+  await expect(redesign).toContainText("89.4%");
   await page.keyboard.press("Tab");
   await expect(simulator.getByRole("button", { name: "Reset", exact: true })).toBeFocused();
   await page.keyboard.press("Space");
-  await expect(redesign).toContainText("78% recyclable");
+  await expect(redesign).toContainText("78%");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -86,6 +91,12 @@ test("shares the PET sleeve checks and clears a float result when the film chang
   await coverage.fill("65");
   await floatTest.selectOption("floats");
   await page.getByRole("button", { name: "Apply suggested fixes" }).click();
+  const confirmation = page.getByRole("dialog");
+  await expect(confirmation).toContainText("Float test in water");
+  await confirmation.getByRole("button", { name: "Cancel" }).click();
+  await expect(floatTest).toHaveValue("floats");
+  await page.getByRole("button", { name: "Apply suggested fixes" }).click();
+  await confirmation.getByRole("button", { name: "Clear and apply" }).click();
   await expect(coverage).toHaveValue("65");
   await expect(recyClassCoverage).toHaveValue("52");
   await expect(floatTest).toHaveValue("");
@@ -96,6 +107,8 @@ test("shares the PET sleeve checks and clears a float result when the film chang
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await share.click();
   await page.goto(await page.getByRole("textbox", { name: "Redesign link" }).inputValue());
+  await expect(page.getByRole("combobox", { name: "Float test in water" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit a copy" }).click();
   await expect(coverage).toHaveValue("65");
   await expect(recyClassCoverage).toHaveValue("52");
   await expect(volume).toHaveValue("over-500-up-to-550");
@@ -113,6 +126,9 @@ test("shares the PET sleeve checks and clears a float result when the film chang
   await review.setContent(await readFile(await download.path(), "utf8"));
   await expect(review.getByRole("heading", { name: "Sparkling water redesign review" })).toBeVisible();
   await expect(review.getByRole("row", { name: "Redesign B 89.4%" })).toBeVisible();
+  await expect(review.getByRole("columnheader", { name: "Confidence" })).toBeVisible();
+  await expect(review.getByText(/^Generated on /)).toBeVisible();
+  await expect(review.getByRole("link", { name: /\/methodology$/ })).toHaveAttribute("href", /\/methodology$/);
   await expect(review.getByText("65%", { exact: true })).toBeVisible();
   await expect(review.getByText("52%", { exact: true })).toBeVisible();
   await expect(review.getByText("Over 500 mL, up to 550 mL", { exact: true })).toBeVisible();
@@ -145,6 +161,8 @@ test("tracks sleeve tests and exports their evidence from a shared redesign", as
   await page.getByRole("combobox", { name: "Float test in water" }).selectOption("sinks");
   await expect(status).toHaveValue("completed");
   await page.getByRole("button", { name: "Apply suggested fixes" }).click();
+  await expect(page.getByRole("dialog")).toContainText("PET-S-05");
+  await page.getByRole("button", { name: "Clear and apply" }).click();
   await expect(status).toHaveValue("");
   await status.selectOption("completed");
   await evidence.fill("javascript:alert(1)");
@@ -159,6 +177,8 @@ test("tracks sleeve tests and exports their evidence from a shared redesign", as
 
   await share.click();
   await page.goto(await page.getByRole("textbox", { name: "Redesign link" }).inputValue());
+  await expect(page.getByRole("link", { name: "Open evidence for PET-S-05" })).toHaveAttribute("href", url);
+  await page.getByRole("button", { name: "Edit a copy" }).click();
   await expect(tracker).toHaveText("Track sleeve tests (2 recorded)");
   await tracker.click();
   await expect(status).toHaveValue("completed");
@@ -199,9 +219,9 @@ test("distinguishes missing packaging, unknown barcodes and upstream outages", a
 });
 
 test("opens a packaging comparison from two name search results", async ({ page }) => {
-  await page.goto("/search");
-  await page.getByRole("searchbox", { name: "Product name" }).fill("Coca-Cola");
-  await page.getByRole("button", { name: "Search products" }).click();
+  await page.goto("/");
+  await page.getByRole("textbox", { name: "Barcode or product name" }).fill("Coca-Cola");
+  await page.getByRole("button", { name: "Look up", exact: true }).click();
   for (const name of ["Coca-Cola Original", "Coca-Cola Light"]) {
     await page.getByRole("checkbox", { name: new RegExp(name) }).check();
   }
