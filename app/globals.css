@@ -645,6 +645,40 @@ footer {
   margin-top: 0.35rem;
 }
 
+.sleeve-test-tracker {
+  margin-top: 0.8rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--paper);
+}
+
+.sleeve-test-tracker summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sleeve-test-tracker > p {
+  margin-top: 0.45rem;
+}
+
+.sleeve-test {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.6rem;
+  min-inline-size: 0;
+  margin: 0.85rem 0 0;
+  padding: 0.5rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.sleeve-test legend {
+  text-transform: none;
+}
+
+.sleeve-test > div {
+  min-width: 0;
+}
+
 @media (max-width: 42rem) {
   .simulator-part {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

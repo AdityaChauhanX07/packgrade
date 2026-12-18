@@ -4,6 +4,7 @@ import {
   petSleeveIndexes, recyClassSleeveGuidance, recyClassSortingGuidance, sleeveBottleSizes,
   sleeveCoverage, sleeveFloatGuidance, sleeveSortingGuidance, sleeveSources, type GuidanceLink, type SleeveDetails,
 } from "./sleeve-guidance";
+import { evidenceUrl, sleeveProtocols, sleeveTestStatuses, type SleeveProtocol } from "./sleeve-tests";
 import { grams, percent } from "./units";
 
 type Review = { product: RedesignProduct; design: Pack; original: GradeReport; revised: GradeReport };
@@ -35,12 +36,29 @@ function coverageText(raw: SleeveDetails["coverage"]) {
   return coverage === undefined ? "Not entered" : `${coverage}%`;
 }
 
+function testRecords(tests: SleeveDetails["tests"]) {
+  const rows = (Object.keys(sleeveProtocols) as SleeveProtocol[]).flatMap((id) => {
+    const record = tests?.[id];
+    const link = evidenceUrl(record?.evidence);
+    if (!record?.status && !link) return [];
+    return [`<tr><th scope="row">${reference(sleeveProtocols[id])}</th>
+      <td>${record?.status ? sleeveTestStatuses[record.status] : "Status not set"}</td>
+      <td>${link ? reference({ label: `Evidence for ${id}`, url: link }) : "—"}</td></tr>`];
+  });
+  if (!rows.length) return "";
+  return `<h4>Recorded tests</h4><table>
+    <thead><tr><th scope="col">Protocol</th><th scope="col">Status</th><th scope="col">Evidence</th></tr></thead>
+    <tbody>${rows.join("")}</tbody>
+  </table>`;
+}
+
 function sleeveSection(part: GradedPart, details: SleeveDetails) {
   const sorting = sleeveSortingGuidance(details, part.material);
   const flotation = sleeveFloatGuidance(details.floatResult);
   const volume = details.bottleSize ? sleeveBottleSizes[details.bottleSize] : "Unknown";
   const floatResult = details.floatResult === "floats" ? "Floats" : details.floatResult === "sinks" ? "Sinks" : "Not tested";
-  const aprLinks = [sleeveSources.apr, ...(sorting.protocols ?? []), ...(flotation.protocols ?? [])];
+  const aprProtocols = [...(sorting.protocols ?? []), ...(flotation.protocols ?? [])];
+  const aprLinks = [sleeveSources.apr, ...aprProtocols.map((id) => sleeveProtocols[id])];
 
   return `<article>
     <h3>Part ${part.index + 1} · ${escapeHtml(part.materialName)}</h3>
@@ -59,9 +77,10 @@ function sleeveSection(part: GradedPart, details: SleeveDetails) {
       <section>
         <h4>RecyClass</h4>
         <ul><li>${escapeHtml(recyClassSortingGuidance(details))}</li><li>${escapeHtml(recyClassSleeveGuidance(part.material, details.floatResult))}</li></ul>
-        <ul class="references"><li>${reference(sleeveSources.recyClass)}</li><li>${reference(sleeveSources.recyClassSorting)}</li></ul>
+        <ul class="references"><li>${reference(sleeveSources.recyClass)}</li><li>${reference(sleeveProtocols["SEP-01"])}</li></ul>
       </section>
     </div>
+    ${testRecords(details.tests)}
   </article>`;
 }
 
@@ -94,6 +113,7 @@ export function redesignReviewHtml({ product, design, original, revised }: Revie
     dd small { font-weight: 400; }
     ul { margin: .35rem 0 .65rem; padding-left: 1.2rem; }
     .references { font-size: .9rem; }
+    .findings + h4 { margin-top: 1rem; }
     a { color: #9a0054; overflow-wrap: anywhere; }
     footer { margin-top: 1.5rem; border-top: 1px solid #b2bfca; padding-top: .5rem; font-size: .9rem; }
     @media (max-width: 35rem) { .measurements, .findings { grid-template-columns: minmax(0, 1fr); } }

@@ -39,7 +39,9 @@ For sleeves on PET bottles, enter the bottle body volume and the finished sleeve
 
 Use **Copy redesign link** in a simulator to share the original pack and the modified parts. The link includes the packaged inputs, so the saved redesign opens without a fresh product lookup.
 
-Use **Download review** to save a printable HTML file with the original and redesigned grades and parts. For PET bottle sleeves, the review includes the recorded measurements, both guides’ findings and links to the test protocols.
+Open **Track sleeve tests** to set a protocol’s status and add a link to its evidence. Copy a new redesign link after editing to share those records. Changing the sleeve material clears tests recorded for the previous material.
+
+Use **Download review** to save a printable HTML file with the original and redesigned grades and parts. For PET bottle sleeves, the review includes the recorded measurements, both guides’ findings, test statuses, and links to the protocols and evidence.
 
 Open `/audit` and enter one barcode or demo code per line. Add a comma or tab followed by yearly units to estimate annual non-recyclable packaging. The audit checks up to 50 codes in order and exports CSV. Only barcodes are sent to the server. The demo catalogue uses illustrative sales volumes.
 

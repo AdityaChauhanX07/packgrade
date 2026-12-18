@@ -129,6 +129,55 @@ test("shares the PET sleeve checks and clears a float result when the film chang
   await review.close();
 });
 
+test("tracks sleeve tests and exports their evidence from a shared redesign", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+  await page.goto("/p/demo-water");
+  const tracker = page.getByText("Track sleeve tests", { exact: false });
+  const floatTest = page.getByRole("group", { name: "PET-S-05 sink or float test" });
+  const status = floatTest.getByRole("combobox", { name: "Status" });
+  const evidence = floatTest.getByRole("textbox", { name: "Evidence link" });
+  const url = "https://example.org/lab-report?test=float&sample=3";
+
+  await tracker.click();
+  await status.selectOption("completed");
+  await page.getByRole("combobox", { name: "Float test in water" }).selectOption("sinks");
+  await expect(status).toHaveValue("completed");
+  await page.getByRole("button", { name: "Apply suggested fixes" }).click();
+  await expect(status).toHaveValue("");
+  await status.selectOption("completed");
+  await evidence.fill("javascript:alert(1)");
+  const share = page.getByRole("button", { name: "Copy redesign link" });
+  await share.click();
+  await expect(evidence).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Enter a valid HTTP or HTTPS evidence link before sharing.")).toBeVisible();
+  await evidence.fill(url);
+  await expect(floatTest.getByRole("link", { name: "Open evidence for PET-S-05" })).toHaveAttribute("href", url);
+  const sorting = page.getByRole("group", { name: "Sorting Evaluation Protocol (PDF)", exact: true });
+  await sorting.getByRole("combobox", { name: "Status" }).selectOption("in-progress");
+
+  await share.click();
+  await page.goto(await page.getByRole("textbox", { name: "Redesign link" }).inputValue());
+  await expect(tracker).toHaveText("Track sleeve tests (2 recorded)");
+  await tracker.click();
+  await expect(status).toHaveValue("completed");
+  await expect(evidence).toHaveValue(url);
+  await expect(sorting.getByRole("combobox", { name: "Status" })).toHaveValue("in-progress");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download review" }).click();
+  const download = await pending;
+  const review = await page.context().newPage();
+  await review.setContent(await readFile(await download.path(), "utf8"));
+  await expect(review.getByRole("heading", { name: "Recorded tests" })).toBeVisible();
+  const floatRow = review.getByRole("row", { name: /PET-S-05.*Completed/ });
+  await expect(floatRow.getByRole("link", { name: "Evidence for PET-S-05" })).toHaveAttribute("href", url);
+  await expect(review.getByRole("row", { name: /Sorting Evaluation Protocol.*In progress/ })).toBeVisible();
+  await review.close();
+});
+
 test("distinguishes missing packaging, unknown barcodes and upstream outages", async ({ page, request }) => {
   await page.goto("/p/9999999999999");
   await expect(page.getByText("There is no packaging data to grade for this pack.")).toBeVisible();

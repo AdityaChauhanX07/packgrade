@@ -4,6 +4,8 @@ import {
   isSleeveBottleSize, recyClassSleeveGuidance, recyClassSortingGuidance, sleeveBottleSizes,
   sleeveCoverage, sleeveFloatGuidance, sleeveSortingGuidance, sleeveSources, type SleeveDetails,
 } from "../lib/sleeve-guidance";
+import { sleeveProtocols } from "../lib/sleeve-tests";
+import { SleeveTestTracker } from "./sleeve-test-tracker";
 
 type Props = {
   details: SleeveDetails;
@@ -80,10 +82,11 @@ export function SleeveCheck({ details, material, onChange }: Props) {
           </ul>
           <p className="sleeve-source">
             <a href={sleeveSources.recyClass.url}>{sleeveSources.recyClass.label}</a>{" · "}
-            <a href={sleeveSources.recyClassSorting.url}>{sleeveSources.recyClassSorting.label}</a>
+            <a href={sleeveProtocols["SEP-01"].url}>{sleeveProtocols["SEP-01"].label}</a>
           </p>
         </section>
       </div>
+      <SleeveTestTracker details={details} material={material} onChange={onChange} />
     </div>
   );
 }

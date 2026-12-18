@@ -4,6 +4,7 @@ import { materialTaxonomy, shapeTaxonomy } from "./engine/taxonomy";
 import { positiveNumber } from "./engine/weights";
 import { parsePackCode } from "./pack-code";
 import { isSleeveBottleSize, petSleeveIndexes, sleeveCoverage, type SleeveDetails } from "./sleeve-guidance";
+import { readSleeveTests } from "./sleeve-tests";
 
 const maxLinkData = 8_000;
 const hashPrefix = "#design=";
@@ -47,8 +48,10 @@ function saveParts(pack: Pack, scored: readonly GradedPart[], holdWeights: boole
       const { bottleSize, floatResult } = part.sleeve;
       const coverage = sleeveCoverage(part.sleeve.coverage);
       const recyClassCoverage = sleeveCoverage(part.sleeve.recyClassCoverage);
-      if (coverage !== undefined || recyClassCoverage !== undefined || bottleSize || floatResult) {
-        saved.push({ coverage, recyClassCoverage, bottleSize, floatResult });
+      const tests = readSleeveTests(part.sleeve.tests);
+      const hasTests = tests && Object.keys(tests).length > 0;
+      if (coverage !== undefined || recyClassCoverage !== undefined || bottleSize || floatResult || hasTests) {
+        saved.push({ coverage, recyClassCoverage, bottleSize, floatResult, ...(hasTests ? { tests } : {}) });
       }
     }
     return saved;
@@ -65,11 +68,13 @@ function isSavedCoverage(value: unknown): value is number | undefined {
 
 function readSleeve(value: unknown): SleeveDetails | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const { coverage, recyClassCoverage, bottleSize, floatResult } = value as Record<string, unknown>;
+  const { coverage, recyClassCoverage, bottleSize, floatResult, tests } = value as Record<string, unknown>;
   if (!isSavedCoverage(coverage) || !isSavedCoverage(recyClassCoverage)) return null;
   if (bottleSize !== undefined && !isSleeveBottleSize(bottleSize)) return null;
   if (floatResult !== undefined && floatResult !== "floats" && floatResult !== "sinks") return null;
-  return { coverage, recyClassCoverage, bottleSize, floatResult };
+  const records = tests === undefined ? undefined : readSleeveTests(tests);
+  if (records === null) return null;
+  return { coverage, recyClassCoverage, bottleSize, floatResult, ...(records ? { tests: records } : {}) };
 }
 
 function readParts(value: unknown): PackagingPart[] | null {
@@ -114,10 +119,12 @@ export function redesignInputError(design: Pack, report: GradeReport, action: "s
     if (!Number.isSafeInteger(count) || (weight !== undefined && weight !== "" && positiveNumber(weight) === undefined)) {
       return `Enter valid counts and weights before ${action}.`;
     }
-    const { coverage, recyClassCoverage } = part.sleeve ?? {};
-    if (sleeveIndexes.has(index) && [coverage, recyClassCoverage].some((value) => value !== undefined && sleeveCoverage(value) === undefined)) {
+    if (!sleeveIndexes.has(index) || !part.sleeve) continue;
+    const { coverage, recyClassCoverage, tests } = part.sleeve;
+    if ([coverage, recyClassCoverage].some((value) => value !== undefined && sleeveCoverage(value) === undefined)) {
       return `Enter sleeve coverage from 0 to 100% before ${action}.`;
     }
+    if (tests !== undefined && !readSleeveTests(tests)) return `Enter a valid HTTP or HTTPS evidence link before ${action}.`;
   }
   return null;
 }

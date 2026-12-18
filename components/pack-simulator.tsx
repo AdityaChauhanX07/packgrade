@@ -34,7 +34,7 @@ function clearOutdatedSleeveDetails(previous: PackagingPart, part: PackagingPart
   if (!part.sleeve || previous === part) return part;
   if (previous.shape !== part.shape) return { ...part, sleeve: undefined };
   if (materialTaxonomy.resolve(previous.material)?.id !== materialTaxonomy.resolve(part.material)?.id) {
-    return { ...part, sleeve: { ...part.sleeve, floatResult: undefined } };
+    return { ...part, sleeve: { ...part.sleeve, floatResult: undefined, tests: undefined } };
   }
   return part;
 }

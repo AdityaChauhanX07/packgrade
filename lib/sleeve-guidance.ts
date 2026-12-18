@@ -1,5 +1,6 @@
 import type { GradeReport } from "./engine/grade";
 import type { Material } from "./engine/materials";
+import type { SleeveProtocol, SleeveTests } from "./sleeve-tests";
 
 export const sleeveBottleSizes = {
   "up-to-500": "500 mL or less",
@@ -15,10 +16,11 @@ export type SleeveDetails = {
   recyClassCoverage?: number | string;
   bottleSize?: SleeveBottleSize;
   floatResult?: "floats" | "sinks";
+  tests?: SleeveTests;
 };
 
 export type GuidanceLink = { label: string; url: string };
-type AprFinding = { text: string; protocols?: readonly GuidanceLink[] };
+type AprFinding = { text: string; protocols?: readonly SleeveProtocol[] };
 
 export const sleeveSources = {
   apr: {
@@ -29,26 +31,17 @@ export const sleeveSources = {
     label: "RecyClass PET bottle guidance (PDF)",
     url: "https://recyclass.eu/wp-content/uploads/2026/04/RecyClass-DfR-Guidelines-Transparent-clear-light-blue-PET-bottles.pdf",
   },
-  recyClassSorting: {
-    label: "Sorting Evaluation Protocol (PDF)",
-    url: "https://recyclass.eu/wp-content/uploads/2026/03/SEP-01-V3.0.pdf",
-  },
 };
 
-const aprSortingProtocols = [
-  { label: "SORT-S-01 near-infrared sorting", url: "https://plasticsrecycling.org/wp-content/uploads/2024/07/SORT-S-01-NIR.pdf" },
-  { label: "SORT-S-04 colour sorting for clear PET", url: "https://plasticsrecycling.org/wp-content/uploads/2024/07/SORT-S-04-Color.pdf" },
-];
-
-const aprFloatFindings = {
+const aprFloatFindings: Record<"floats" | "sinks" | "untested", AprFinding> = {
   floats: { text: "A floating sleeve can separate from PET flakes. APR also evaluates its film, ink and adhesive." },
   sinks: {
     text: "APR calls for compatibility testing (PET-CG-02) for sinking film labels.",
-    protocols: [{ label: "PET-CG-02 compatibility for clear PET", url: "https://plasticsrecycling.org/wp-content/uploads/2025/09/PET-CG-02_rev8.pdf" }],
+    protocols: ["PET-CG-02"],
   },
   untested: {
     text: "Float-test the finished sleeve, including ink and any adhesive.",
-    protocols: [{ label: "PET-S-05 sink or float test", url: "https://plasticsrecycling.org/wp-content/uploads/2024/07/PET-S-05.pdf" }],
+    protocols: ["PET-S-05"],
   },
 };
 
@@ -90,7 +83,7 @@ export function sleeveSortingGuidance(details: SleeveDetails, material: Material
   if (nonPetFilms.has(material)) {
     return {
       text: `${exceeded} APR calls for a near-infrared sorting test (SORT-S-01) and a colour sorting test for clear PET (SORT-S-04).`,
-      protocols: aprSortingProtocols,
+      protocols: ["SORT-S-01", "SORT-S-04"],
     };
   }
   return { text: `${exceeded} Check APR’s sorting requirements for the specific sleeve film. Crystallizable PET films have separate criteria.` };
@@ -98,6 +91,15 @@ export function sleeveSortingGuidance(details: SleeveDetails, material: Material
 
 export function sleeveFloatGuidance(floatResult: SleeveDetails["floatResult"]): AprFinding {
   return aprFloatFindings[floatResult ?? "untested"];
+}
+
+export function trackedSleeveProtocols(details: SleeveDetails, material: Material) {
+  const sorting = sleeveSortingGuidance(details, material);
+  const flotation = sleeveFloatGuidance(details.floatResult);
+  return new Set<SleeveProtocol>([
+    "PET-S-05", ...(sorting.protocols ?? []), ...(flotation.protocols ?? []), "SEP-01",
+    ...Object.keys(details.tests ?? {}) as SleeveProtocol[],
+  ]);
 }
 
 export function recyClassSortingGuidance({ recyClassCoverage, bottleSize }: SleeveDetails) {
