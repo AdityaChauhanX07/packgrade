@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { GradeBadge, grams, percent } from "../../components/grade-display";
 import { SiteHeader } from "../../components/site-header";
+import { minimumGain, sizeTolerance } from "../../lib/alternatives";
 import { confidenceLevels, confidenceWeights, gradeBands, shapeAdjustments } from "../../lib/engine/grade";
 import { materialClasses, type Material } from "../../lib/engine/materials";
 import type { Shape } from "../../lib/engine/shapes";
@@ -114,6 +115,15 @@ export default function MethodologyPage() {
         <p>
           Annual estimates multiply non-recyclable grams per pack by yearly units sold and divide by one million to get metric tonnes.
           Only graded products with supplied sales volumes contribute to the totals.
+        </p>
+      </section>
+
+      <section className="report-section" aria-labelledby="alternatives-method">
+        <h2 id="alternatives-method">Similar packs</h2>
+        <p>
+          PackGrade checks specific Open Food Facts categories and looks for at least two shared tags when several are available.
+          A match must use the same size unit and multipack count, be within {sizeTolerance}% of the original size, and score
+          at least {minimumGain} percentage points higher with medium or high confidence.
         </p>
       </section>
 

@@ -2,12 +2,13 @@ import type { Pack, PackagingPart } from "../engine/grade";
 import { positiveNumber } from "../engine/weights";
 import { parseBarcode } from "./barcode";
 
-export const productFields = ["code", "product_name", "brands", "quantity", "packagings", "packagings_complete"];
+export const productFields = ["code", "product_name", "brands", "quantity", "packagings", "packagings_complete", "categories_tags"];
 
 export type Product = Pack & {
   code: string;
   name: string;
   brands: string | undefined;
+  categories: string[];
 };
 
 function record(value: unknown): Record<string, unknown> | undefined {
@@ -22,6 +23,11 @@ function text(value: unknown) {
 
 function taxon(value: unknown) {
   return text(value) ?? text(record(value)?.id);
+}
+
+export function parseCategoryTag(value: unknown) {
+  const tag = taxon(value)?.toLowerCase();
+  return tag && /^[a-z]{2}:[a-z0-9]+(?:-[a-z0-9]+)*$/.test(tag) ? tag : undefined;
 }
 
 function readPart(value: unknown): PackagingPart[] {
@@ -52,11 +58,15 @@ export function parseProductRecord(value: unknown, barcode?: string): Product | 
   const returnedCode = text(product.code);
   const code = (returnedCode && parseBarcode(returnedCode)) || barcode;
   if (!code) return undefined;
+  const categories = Array.isArray(product.categories_tags) ? product.categories_tags : product.categories;
   return {
     code,
     name: text(product.product_name) ?? `Product ${code}`,
     brands: text(product.brands),
     quantity: text(product.quantity),
+    categories: Array.isArray(categories)
+      ? Array.from(new Set(categories.flatMap((value) => parseCategoryTag(value) ?? [])))
+      : [],
     complete: product.packagings_complete === 1 || product.packagings_complete === "1"
       || product.packagings_complete === true,
     parts: Array.isArray(product.packagings) ? product.packagings.flatMap(readPart) : [],

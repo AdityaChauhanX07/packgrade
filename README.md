@@ -48,3 +48,5 @@ Import the repository into a Next.js host with Node.js 24, or run `npm ci`, `npm
 Open `/search` to find products by name through the Open Food Facts Search API at `search.openfoodfacts.org`. Grades in search results use the indexed packaging fields. Select two or three matches, or enter their barcodes on `/compare`, to compare live product records. A comparison URL can be shared as-is.
 
 The catalogue audit ranks suggested changes by estimated tonnes of non-recyclable packaging avoided per year. It flags low-confidence estimates and includes the suggested changes in the CSV.
+
+On real product reports, **Find alternatives** checks up to three specific Open Food Facts categories. When several specific tags are available, a candidate must share at least two of them. Matches use the same unit and multipack count, have a size within 25%, and score at least five percentage points higher. Candidates need medium or high confidence. Use **Compare packs** to review their current barcode records.

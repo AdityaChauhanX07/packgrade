@@ -1,5 +1,6 @@
 import { planFixes } from "../lib/engine/fixes";
 import type { PackLookup } from "../lib/pack-lookup";
+import { AlternativePacks } from "./alternative-packs";
 import { GradeBadge, GradeLadder, grams, percent } from "./grade-display";
 import { PackSimulator } from "./pack-simulator";
 
@@ -98,6 +99,8 @@ export function PackReport({ entry }: { entry: PackLookup }) {
           </div>
         )}
       </section>
+
+      {source === "open-food-facts" && <AlternativePacks key={code} code={code} />}
 
       <section className="report-section" aria-labelledby="parts-heading">
         <h2 id="parts-heading">Packaging parts</h2>

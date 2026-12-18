@@ -23,6 +23,6 @@ export async function lookupPack(code: string): Promise<PackLookup | null> {
 
   const product = await lookupProduct(code);
   if (!product) return null;
-  const { code: barcode, name, brands, ...pack } = product;
-  return { code: barcode, name, brands, source: "open-food-facts", pack };
+  const { code: barcode, name, brands, parts, quantity, complete } = product;
+  return { code: barcode, name, brands, source: "open-food-facts", pack: { parts, quantity, complete } };
 }
