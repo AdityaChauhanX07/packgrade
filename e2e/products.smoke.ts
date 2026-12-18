@@ -52,6 +52,42 @@ test("supports keyboard lookup and applies then resets a packaging fix on mobile
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("shares the PET sleeve checks and clears a float result when the film changes", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+  await page.goto("/p/demo-water");
+  const checks = page.getByRole("group", { name: "PET bottle sleeve checks" });
+  const coverage = checks.getByRole("spinbutton", { name: "Sleeve coverage (%)" });
+  const volume = checks.getByRole("combobox", { name: "Bottle body volume" });
+  const floatTest = checks.getByRole("combobox", { name: "Float test in water" });
+  const share = page.getByRole("button", { name: "Copy redesign link" });
+
+  await coverage.fill("101");
+  await expect(coverage).toHaveAttribute("aria-invalid", "true");
+  await share.click();
+  await expect(page.getByText("Enter sleeve coverage from 0 to 100% before sharing.")).toBeVisible();
+  await coverage.fill("65");
+  await expect(checks).toContainText("Select the bottle body volume");
+  await volume.selectOption("up-to-550");
+  await floatTest.selectOption("floats");
+  await page.getByRole("button", { name: "Apply suggested fixes" }).click();
+  await expect(coverage).toHaveValue("65");
+  await expect(floatTest).toHaveValue("");
+  await expect(checks).toContainText("SORT-S-01");
+
+  await floatTest.selectOption("sinks");
+  await expect(checks).toContainText("PET-CG-02");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await share.click();
+  await page.goto(await page.getByRole("textbox", { name: "Redesign link" }).inputValue());
+  await expect(coverage).toHaveValue("65");
+  await expect(volume).toHaveValue("up-to-550");
+  await expect(floatTest).toHaveValue("sinks");
+  await expect(checks).toContainText("SORT-S-01");
+  await expect(checks).toContainText("PET-CG-02");
+});
+
 test("distinguishes missing packaging, unknown barcodes and upstream outages", async ({ page, request }) => {
   await page.goto("/p/9999999999999");
   await expect(page.getByText("There is no packaging data to grade for this pack.")).toBeVisible();

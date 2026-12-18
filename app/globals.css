@@ -614,6 +614,23 @@ footer {
   font-weight: 400;
 }
 
+.simulator-sleeve {
+  grid-column: 1 / -1;
+  padding: 0.8rem;
+  background: #e7eae4;
+}
+
+.simulator-sleeve-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.65rem;
+  margin-top: 0.6rem;
+}
+
+.simulator-sleeve .sleeve-source {
+  margin-top: 0.35rem;
+}
+
 @media (max-width: 42rem) {
   .simulator-part {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

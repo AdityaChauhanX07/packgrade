@@ -35,6 +35,8 @@ The server spaces uncached requests five seconds apart and honours upstream retr
 
 Every graded report includes a simulator for changing shape, material, count and weight. Suggested drop-ins keep the original effective weights so the comparison isolates material changes.
 
+For sleeves on PET bottles, enter the coverage, bottle body volume and finished sleeve’s float-test result to see when APR calls for further testing. These checks sit alongside the grade and are saved in redesign links.
+
 Use **Copy redesign link** in a simulator to share the original pack and the modified parts. The link includes the packaged inputs, so the saved redesign opens without a fresh product lookup.
 
 Open `/audit` and enter one barcode or demo code per line. Add a comma or tab followed by yearly units to estimate annual non-recyclable packaging. The audit checks up to 50 codes in order and exports CSV. Only barcodes are sent to the server. The demo catalogue uses illustrative sales volumes.

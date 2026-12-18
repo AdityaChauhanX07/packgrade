@@ -5,6 +5,7 @@ import {
 import { shapeGroups, shapeRules, type Shape, type ShapeGroup } from "./shapes";
 import { materialTaxonomy, recyclingTaxonomy, shapeTaxonomy, type TaxonomyField } from "./taxonomy";
 import { estimateWeight, parseQuantity, positiveNumber } from "./weights";
+import type { SleeveDetails } from "../sleeve-guidance";
 
 export type PackagingPart = {
   shape?: TaxonomyField;
@@ -16,6 +17,7 @@ export type PackagingPart = {
   weight_measured?: number | string | null;
   weight?: number | string | null;
   estimatedUnitGrams?: number;
+  sleeve?: SleeveDetails;
 };
 
 export type Pack = {

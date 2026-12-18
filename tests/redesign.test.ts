@@ -60,6 +60,21 @@ describe("shareable redesigns", () => {
     expect(gradePack(saved.design).parts[0].weightSource).toBe("estimated");
   });
 
+  it("round-trips a sleeve’s measurements and test result in the redesign", () => {
+    const original = sample("demo-water");
+    const parts = [...original.parts];
+    parts[2] = { ...parts[2], sleeve: { coverage: "0", bottleSize: "up-to-550", floatResult: "floats" } };
+    const link = createRedesignHash({ product: original, original, design: { ...original, parts } });
+    if (!("hash" in link)) throw new Error(link.error);
+    const saved = readRedesignHash(link.hash);
+
+    expect(saved?.design.parts[2].sleeve).toEqual({ coverage: 0, bottleSize: "up-to-550", floatResult: "floats" });
+    expect(saved?.original.parts[2].sleeve).toBeUndefined();
+    const data = JSON.parse(Buffer.from(link.hash.slice("#design=".length), "base64url").toString());
+    data.design[2][6].floatResult = "invalid";
+    expect(readRedesignHash("#design=" + Buffer.from(JSON.stringify(data)).toString("base64url"))).toBeNull();
+  });
+
   it("rejects invalid input instead of copying a link that silently uses a fallback", () => {
     const original = sample("demo-water");
     for (const patch of [{ number_of_units: "" }, { number_of_units: 1.5 }, { weight_specified: "0" }]) {

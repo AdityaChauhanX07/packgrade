@@ -7,9 +7,11 @@ import { materialRules } from "../lib/engine/materials";
 import { materialTaxonomy, shapeTaxonomy } from "../lib/engine/taxonomy";
 import { positiveNumber } from "../lib/engine/weights";
 import { createRedesignHash, weightInput, type RedesignProduct } from "../lib/redesign";
+import { petSleeveIndexes } from "../lib/sleeve-guidance";
 import materials from "../lib/taxonomy/materials.json";
 import shapes from "../lib/taxonomy/shapes.json";
 import { GradeBadge, grams, percent } from "./grade-display";
+import { SleeveCheck } from "./sleeve-check";
 
 const materialOptions = materials
   .filter(({ id }) => materialTaxonomy.inherit(id, materialRules) !== "gas")
@@ -26,19 +28,38 @@ type Props = {
 
 type ShareNotice = { message: string; link?: string };
 
+function clearOutdatedSleeveDetails(previous: PackagingPart, part: PackagingPart) {
+  if (!part.sleeve || previous === part) return part;
+  if (previous.shape !== part.shape) return { ...part, sleeve: undefined };
+  if (materialTaxonomy.resolve(previous.material)?.id !== materialTaxonomy.resolve(part.material)?.id) {
+    return { ...part, sleeve: { ...part.sleeve, floatResult: undefined } };
+  }
+  return part;
+}
+
 export function PackSimulator({ product, pack, original, dropIns, initialDesign }: Props) {
   const startDesign = () => initialDesign ?? holdEstimatedWeights(pack, original.parts);
   const [design, setDesign] = useState(startDesign);
   const [shareNotice, setShareNotice] = useState<ShareNotice | null>(null);
   const revised = gradePack(design);
   const byIndex = new Map(revised.parts.map((part) => [part.index, part]));
+  const sleeveIndexes = petSleeveIndexes(revised);
 
   function update(index: number, patch: Partial<PackagingPart>) {
     setShareNotice(null);
     setDesign((current) => ({
       ...current,
-      parts: current.parts.map((part, row) => row === index ? { ...part, ...patch } : part),
+      parts: current.parts.map((part, row) => row === index ? clearOutdatedSleeveDetails(part, { ...part, ...patch }) : part),
     }));
+  }
+
+  function applySuggestedFixes() {
+    setShareNotice(null);
+    setDesign((current) => {
+      const swapped = applySwaps(current, dropIns);
+      const parts = swapped.parts.map((part, index) => clearOutdatedSleeveDetails(current.parts[index], part));
+      return { ...swapped, parts };
+    });
   }
 
   async function share() {
@@ -83,10 +104,7 @@ export function PackSimulator({ product, pack, original, dropIns, initialDesign 
 
       <div className="tool-actions">
         {dropIns.length > 0 && (
-          <button type="button" className="tool-button" onClick={() => {
-            setShareNotice(null);
-            setDesign((current) => applySwaps(current, dropIns));
-          }}>
+          <button type="button" className="tool-button" onClick={applySuggestedFixes}>
             Apply suggested fixes
           </button>
         )}
@@ -151,6 +169,9 @@ export function PackSimulator({ product, pack, original, dropIns, initialDesign 
                 })} />
               {row?.weightSource === "estimated" && <small>Using an estimate of {grams(row.unitGrams)}.</small>}
             </label>
+            {row && sleeveIndexes.has(index) && (
+              <SleeveCheck details={part.sleeve ?? {}} material={row.material} onChange={(sleeve) => update(index, { sleeve })} />
+            )}
           </fieldset>
         );
       })}

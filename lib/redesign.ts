@@ -3,6 +3,7 @@ import { materialRules } from "./engine/materials";
 import { materialTaxonomy, shapeTaxonomy } from "./engine/taxonomy";
 import { positiveNumber } from "./engine/weights";
 import { parsePackCode } from "./pack-code";
+import { petSleeveIndexes, sleeveCoverage, type SleeveDetails } from "./sleeve-guidance";
 
 const maxLinkData = 8_000;
 const hashPrefix = "#design=";
@@ -20,6 +21,7 @@ type SavedPart = [
   weight: number | null,
   source: GradedPart["weightSource"] | null,
   contents: string | null,
+  sleeve?: SleeveDetails,
 ];
 
 export type RedesignProduct = { code: string; name: string };
@@ -29,11 +31,11 @@ export function weightInput(part: PackagingPart) {
   return part.weight_specified ?? part.weight_measured ?? part.weight ?? part.estimatedUnitGrams;
 }
 
-function saveParts(pack: Pack, scored: readonly GradedPart[], holdWeights: boolean): SavedPart[] {
+function saveParts(pack: Pack, scored: readonly GradedPart[], holdWeights: boolean, sleeveIndexes?: ReadonlySet<number>): SavedPart[] {
   return scored.map(({ index, units, unitGrams, weightSource }) => {
     const part = pack.parts[index];
     const automatic = weightSource === "estimated" && !holdWeights && positiveNumber(part.estimatedUnitGrams) === undefined;
-    return [
+    const saved: SavedPart = [
       shapeTaxonomy.resolve(part.shape)?.id ?? null,
       materialTaxonomy.resolve(part.material)?.id ?? null,
       units,
@@ -41,11 +43,26 @@ function saveParts(pack: Pack, scored: readonly GradedPart[], holdWeights: boole
       automatic ? null : weightSource,
       part.quantity_per_unit ?? null,
     ];
+    if (sleeveIndexes?.has(index) && part.sleeve) {
+      const { bottleSize, floatResult } = part.sleeve;
+      const coverage = sleeveCoverage(part.sleeve.coverage);
+      if (coverage !== undefined || bottleSize || floatResult) saved.push({ coverage, bottleSize, floatResult });
+    }
+    return saved;
   });
 }
 
 function isWeightSource(value: unknown): value is keyof typeof weightFields {
   return typeof value === "string" && Object.hasOwn(weightFields, value);
+}
+
+function readSleeve(value: unknown): SleeveDetails | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const { coverage, bottleSize, floatResult } = value as Record<string, unknown>;
+  if (coverage !== undefined && (typeof coverage !== "number" || sleeveCoverage(coverage) === undefined)) return null;
+  if (bottleSize !== undefined && bottleSize !== "up-to-550" && bottleSize !== "over-550") return null;
+  if (floatResult !== undefined && floatResult !== "floats" && floatResult !== "sinks") return null;
+  return { coverage, bottleSize, floatResult };
 }
 
 function readParts(value: unknown): PackagingPart[] | null {
@@ -54,7 +71,7 @@ function readParts(value: unknown): PackagingPart[] | null {
   let totalWeight = 0;
 
   for (const item of value) {
-    if (!Array.isArray(item) || item.length !== 6) return null;
+    if (!Array.isArray(item) || (item.length !== 6 && item.length !== 7)) return null;
     const [shape, material, count, weight, source, contents] = item;
     if (shape !== null && (typeof shape !== "string" || !shapeTaxonomy.resolve(shape))) return null;
     const materialId = typeof material === "string" ? materialTaxonomy.resolve(material)?.id : undefined;
@@ -69,6 +86,11 @@ function readParts(value: unknown): PackagingPart[] | null {
       part[weightFields[source]] = weight;
     } else if (weight !== null) {
       return null;
+    }
+    if (item.length === 7) {
+      const sleeve = readSleeve(item[6]);
+      if (!sleeve) return null;
+      part.sleeve = sleeve;
     }
     parts.push(part);
   }
@@ -86,12 +108,16 @@ export function createRedesignHash({ product, original, design }: SharedRedesign
     return { error: "A shareable redesign needs scored packaging parts." };
   }
 
+  const sleeveIndexes = petSleeveIndexes(after);
   for (const { index } of after.parts) {
     const part = design.parts[index];
     const count = positiveNumber(part.number_of_units ?? 1);
     const weight = weightInput(part);
     if (!Number.isSafeInteger(count) || (weight !== undefined && weight !== "" && positiveNumber(weight) === undefined)) {
       return { error: "Enter valid counts and weights before sharing." };
+    }
+    if (sleeveIndexes.has(index) && part.sleeve?.coverage !== undefined && sleeveCoverage(part.sleeve.coverage) === undefined) {
+      return { error: "Enter sleeve coverage from 0 to 100% before sharing." };
     }
   }
 
@@ -104,7 +130,7 @@ export function createRedesignHash({ product, original, design }: SharedRedesign
     v: 1, code: product.code, name: product.name, quantity: original.quantity ?? null,
     complete: original.complete === true,
     original: saveParts(original, before.parts, true),
-    design: saveParts(design, after.parts, false),
+    design: saveParts(design, after.parts, false, sleeveIndexes),
   }));
   if (bytes.length > maxLinkData * 3 / 4) return { error: "This redesign is too large to share as a link." };
 
