@@ -82,3 +82,9 @@ PackGrade uses Next.js, React, TypeScript and CSS. Deploy on Vercel or another N
 
 - `GET /api/product/<barcode>` returns the pack data, grade report and suggested fixes. It also accepts demo codes such as `demo-water`. An existing product with missing packaging data returns its product details with an empty parts list.
 - `POST /api/audit` with one code returns one result. Batches of up to 20 codes stream NDJSON. The browser sends individual lookups for large audits to fit serverless invocation limits and honours any per-row `retryAfter` value.
+
+## License
+
+- PackGrade’s original code uses the MIT License. [License text](LICENSE)
+- The bundled Open Food Facts taxonomy sources and generated tables retain their upstream notices. [Taxonomy attribution](data/off-taxonomies/README.md)
+- Open Food Facts data in the product snapshots and test fixtures is under the Open Database License. [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) · [Fixture attribution](tests/fixtures/open-food-facts/README.md)
